@@ -36,6 +36,9 @@ test('it works when index.html is opened directly from a folder', async () => {
   await page.start({ mode: 'computer', level: '4' });
   await page.drop(3);
   await page.until('moves.length === 2');
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3, 3, 2, 2, 4, 1, 5]);
+  await page.click('#open-replay');
+  await page.until('mistake?.move === 3');
   await newVisit();
   await page.skipSplash();
 });
@@ -322,12 +325,18 @@ for (const font of ['', 'Verdana']) test(`the replay controls fit, and the board
     await page.click('#open-replay');
     await page.click('#replay-next');
     const size = `${width}x${height}`;
-    assert.equal(await board(), before, `the board moved at ${size}`);
-    assert.deepEqual(await page.run(`({
+    for (const shown of ['a move', 'the mistake']) {
+      if (shown === 'the mistake') {
+        await page.until('mistake?.move === 5');
+        await page.click('#show-mistake');
+      }
+      assert.equal(await board(), before, `the board moved at ${size}, ${shown}`);
+      assert.deepEqual(await page.run(`({
       wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight,
       cut: [...document.querySelectorAll('#replay-controls, #replay-controls span, #status')].some(el => el.scrollWidth > el.clientWidth),
       slider: document.getElementById('replay-move').offsetWidth >= 70,
-    })`), { wide: false, tall: false, cut: false, slider: true }, size);
+    })`), { wide: false, tall: false, cut: false, slider: true }, `${size}, ${shown}`);
+    }
   }
   await page.size(900, 760);
 });

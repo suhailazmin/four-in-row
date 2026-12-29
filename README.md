@@ -14,7 +14,8 @@ to line up four: across, down or diagonally.
 - Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
 - A "How to play" window on the home screen, with the rules and tips
 - A hint button that shows a good move, three times per player in each game
-- Replay a finished game move by move, to see where it was won or lost
+- Replay a finished game move by move, to see where it was won or lost. The "Mistake"
+  button jumps to the move that lost the game and shows a better column
 - Statistics for each computer level: win rate, winning streak and best streak
 - On a touchscreen, hold a finger on the board to see where the disc will land, slide to another
   column, and lift to drop it. Slide off the board to cancel

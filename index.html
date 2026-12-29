@@ -29,6 +29,7 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
     <symbol id="i-done" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-11"/></symbol>
+    <symbol id="i-mistake" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.1"/></symbol>
     <symbol id="i-items" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="5"/><circle cx="15.5" cy="15.5" r="5" fill="currentColor"/></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9" stroke-width="3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.5a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 17v.1"/></symbol>
@@ -128,9 +129,10 @@
       <button id="open-replay" hidden><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg><span>Replay</span></button>
       <button class="items-button"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg><span>Items</span></button>
       <div id="replay-controls" role="group" aria-label="Replay" hidden>
-        <button id="replay-back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span>Back</span></button>
+        <button id="replay-back" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span>Back</span></button>
         <input id="replay-move" type="range" min="0" aria-label="Move">
-        <button id="replay-next"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg><span>Next</span></button>
+        <button id="replay-next" aria-label="Next"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg><span>Next</span></button>
+        <button id="show-mistake" title="Show the mistake that lost the game"><svg class="icon" aria-hidden="true"><use href="#i-mistake"/></svg><span>Mistake</span></button>
         <button id="close-replay"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg><span>Done</span></button>
       </div>
     </div>
@@ -192,7 +194,7 @@
       <h3>Good to know</h3>
       <ul>
         <li><b>Hint</b> shows a good move. Each player has three in every game.</li>
-        <li><b>Replay</b> shows a finished game again, move by move.</li>
+        <li><b>Replay</b> shows a finished game again, move by move. Its Mistake button shows where the game was lost.</li>
         <li>Against the computer, giving up after the first few moves counts as a loss.</li>
         <li>Your game is saved, so you can close it and continue later.</li>
       </ul>

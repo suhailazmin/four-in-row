@@ -20,6 +20,9 @@ const MAX_HINTS = 3;
 // While looking back at a finished game: { shown: how many moves to show, forward: true after
 // one step ahead }. Otherwise null. A replay changes only what is shown, never the game.
 let replay = null;
+// The loser's last move that could still have been better: { move: its place in "moves", better:
+// the column }. 'thinking' while looking for it, false if there is none, null before looking.
+let mistake = null;
 
 // One score for two-player games and one for each computer level.
 const scores = {};
@@ -44,6 +47,7 @@ function clearBoard() {
   stopThinking();
   hint = null;
   replay = null;
+  mistake = null;
   hintsUsed = { red: 0, yellow: 0 };
   grid = emptyBoard();
   player = starter;
@@ -124,6 +128,17 @@ function askHint() {
   });
 }
 
+// Look for the mistake that lost the game, to show it in the replay. After a draw there is none.
+function askMistake() {
+  if (mistake !== null || !winCells) return;
+  mistake = 'thinking';
+  findMistake(found => {
+    mistake = found;
+    draw();
+  });
+}
+const isMistakeShown = () => Boolean(replay) && replay.shown === mistake?.move + 1;
+
 // Look for a line of four or more through the disc just played.
 function findWin(row, col) {
   const color = grid[row][col];
@@ -146,14 +161,20 @@ function findWin(row, col) {
 // "active" is the player to highlight.
 function shownBoard() {
   if (!replay) return { grid, winCells, lastMove, active: isOver() && !winCells ? null : player };
+  const past = pastBoard(replay.shown);
+  if (replay.shown === moves.length) past.winCells = winCells;
+  return past;
+}
+
+// The board as it was after this many moves.
+function pastBoard(count) {
   const past = { grid: emptyBoard(), winCells: null, lastMove: null, active: null };
-  moves.slice(0, replay.shown).forEach((col, i) => {
+  moves.slice(0, count).forEach((col, i) => {
     const row = past.grid.findLastIndex(cells => !cells[col]);
     past.active = i % 2 === 0 ? starter : other(starter);
     past.grid[row][col] = past.active;
     past.lastMove = [row, col];
   });
-  if (replay.shown === moves.length) past.winCells = winCells;
   return past;
 }
 

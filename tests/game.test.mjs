@@ -201,6 +201,59 @@ test('a finished game can be replayed, and the replay changes nothing', async ()
   await page.run('for (const key in scores) scores[key] = { red: 0, yellow: 0, draw: 0 }; save()');
 });
 
+test('the replay shows the mistake that lost the game', async () => {
+  const button = () => page.run(`(() => {
+    const el = document.getElementById('show-mistake');
+    return el.hidden ? 'hidden' : el.getAttribute('aria-disabled') === 'true' ? 'waiting' : 'ready';
+  })()`);
+  // The columns, the number of the losing move, and the columns that were better.
+  for (const [name, starter, columns, move, better] of [
+    ['a win was not blocked', 'red', [0, 1, 0, 1, 0, 1, 0], 6, [1]],
+    ['three in the middle with both ends open', 'red', [3, 3, 2, 2, 4, 1, 5], 4, [2, 5]],
+    ['the same, with the colours swapped', 'yellow', [3, 3, 2, 2, 4, 1, 5], 4, [2, 5]],
+  ]) {
+    await page.board({ mode: 'friend', level: '1', first: starter }, starter, columns);
+    const saved = await page.run('localStorage.getItem(SAVE_KEY)');
+    const before = await page.state();
+    await page.click('#open-replay');
+    await page.until("document.getElementById('show-mistake').getAttribute('aria-disabled') === 'false'");
+    await page.click('#show-mistake');
+    const { status, discs } = await page.state();
+    assert.equal(discs, move, name);
+    const column = Number(status.match(/^Column (\d) was better$/)?.[1]);
+    assert.ok(better.includes(column), `${name}: ${status}`);
+    assert.deepEqual(await page.run("[...document.querySelectorAll('.column.hint')].map(el => [...boardEl.children].indexOf(el) + 1)"), [column], name);
+    assert.equal(await page.run("statusEl.textContent"), `Mistake! ${status}`, 'for screen readers');
+    await page.click('#replay-next');
+    assert.equal(await page.run("document.querySelectorAll('.column.hint').length"), 0, 'only at the mistake');
+    await page.click('#close-replay');
+    assert.deepEqual(await page.state(), before);
+    assert.equal(await page.run('localStorage.getItem(SAVE_KEY)'), saved);
+  }
+
+  // A mistake on the very first move can be opened too.
+  await page.click('#open-replay');
+  await page.run('mistake = { move: 0, better: 3 }; draw()');
+  assert.equal(await button(), 'ready');
+  await page.click('#show-mistake');
+  assert.equal((await page.state()).discs, 1);
+
+  // Leaving while it is still looking: nothing arrives late, and the next replay looks again.
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3, 3, 2, 2, 4, 1, 5]);
+  await page.run("document.getElementById('open-replay').click(); show('home'); show('game')");
+  assert.equal(await page.run('mistake'), null);
+  await page.click('#open-replay');
+  await page.until('mistake?.move === 3');
+  await page.run('newGame()');
+  assert.equal(await page.run('mistake'), null);
+
+  // Nobody lost a draw.
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0,
+    2, 3, 2, 3, 3, 2, 2, 3, 2, 3, 3, 2, 4, 5, 4, 5, 5, 4, 4, 5, 4, 5, 5, 4, 6, 6, 6, 6, 6, 6]);
+  await page.click('#open-replay');
+  assert.equal(await button(), 'hidden');
+});
+
 test('giving up a computer game counts as a loss, but asks first', async () => {
   const level2 = { mode: 'computer', level: '2', first: 'red' };
   const setUp = async (settings, columns) => {

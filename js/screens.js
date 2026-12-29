@@ -19,6 +19,7 @@ const gameName = () => vsComputer() ? `Computer · ${levelName(settings.level)}`
 function show(screen) {
   stopThinking();
   if (hint === 'thinking') hint = null;
+  if (mistake === 'thinking') mistake = null;
   replay = null;
   stopAiming();
   askEl.close();
@@ -88,8 +89,11 @@ async function leaveGame() {
   return sure;
 }
 
+const replayText = () => replay.shown ? `Move ${replay.shown} of ${moves.length}: ${sideName(shownBoard().active)}` : 'Start of the game';
+
 function statusText() {
-  if (replay) return replay.shown ? `Move ${replay.shown} of ${moves.length}: ${sideName(shownBoard().active)}` : 'Start of the game';
+  if (isMistakeShown()) return `Column ${mistake.better + 1} was better`;
+  if (replay) return replayText();
   if (winCells && vsComputer()) return player === 'red' ? 'You win!' : 'Computer wins!';
   if (isOver() && !winCells) return "It's a draw!";
   if (hint === 'thinking') return 'Looking for a hint…';
@@ -98,8 +102,9 @@ function statusText() {
   return winCells ? `${playerName(player)} wins!` : `${playerName(player)}'s turn`;
 }
 
-// Only for screen readers, before the status: where the computer just played.
+// Only for screen readers, before the status: where the computer just played, or that this is the mistake.
 function spokenText() {
+  if (isMistakeShown()) return 'Mistake! ';
   const lastPlayer = winCells ? player : other(player);
   if (!vsComputer() || !moves.length || lastPlayer === 'red' || replay || hint !== null) return '';
   return `Computer played column ${moves.at(-1) + 1}. `;
@@ -138,14 +143,16 @@ function draw() {
     document.querySelector(`.player.${color}`).classList.toggle('active', view.active === color);
   }
   boardEl.classList.toggle('won', Boolean(view.winCells));
-  boardEl.style.setProperty('--turn', `var(--${player}-disc)`);
+  // In a replay, the column that was better than the mistake is shown like a hint for the loser.
+  const marked = isMistakeShown() ? mistake.better : hint;
+  boardEl.style.setProperty('--turn', `var(--${isMistakeShown() ? other(player) : player}-disc)`);
 
   [...boardEl.children].forEach((column, c) => {
-    column.classList.toggle('hint', hint === c);
+    column.classList.toggle('hint', marked === c);
     column.disabled = Boolean(winCells || grid[0][c]);
     // Not "disabled" here, so keyboard players keep their place on the board.
     column.setAttribute('aria-disabled', isComputerTurn());
-    const nextRow = isOver() ? -1 : grid.findLastIndex(row => !row[c]);
+    const nextRow = isOver() && marked !== c ? -1 : view.grid.findLastIndex(row => !row[c]);
     const newestRow = c === newestCol ? view.grid.findIndex(row => row[c]) : -1;
     const discs = view.grid.map(row => row[c]).filter(Boolean).reverse();
     column.setAttribute('aria-label',
@@ -173,8 +180,12 @@ function drawReplayButtons() {
   const slider = document.getElementById('replay-move');
   slider.max = moves.length;
   slider.value = replay.shown;
-  slider.setAttribute('aria-valuetext', statusText() + (replay.shown ? `, column ${moves[replay.shown - 1] + 1}` : ''));
+  slider.setAttribute('aria-valuetext', replayText() + (replay.shown ? `, column ${moves[replay.shown - 1] + 1}` : '') + (isMistakeShown() ? `. Mistake! ${statusText()}` : ''));
+  const mistakeButton = document.getElementById('show-mistake');
+  mistakeButton.hidden = !winCells || mistake === false;
+  mistakeButton.classList.toggle('main', isMistakeShown());
   // Not "disabled", so keyboard players keep their place.
+  mistakeButton.setAttribute('aria-disabled', !(mistake?.move >= 0));
   document.getElementById('replay-back').setAttribute('aria-disabled', replay.shown === 0);
   document.getElementById('replay-next').setAttribute('aria-disabled', replay.shown === moves.length);
 }
@@ -312,10 +323,12 @@ document.getElementById('hint').addEventListener('click', askHint);
 document.getElementById('open-replay').addEventListener('click', () => {
   document.getElementById('confetti')?.remove();
   showReplay(0);
+  askMistake();
   document.getElementById('replay-move').focus();  // then the arrow keys work at once
 });
 document.getElementById('replay-back').addEventListener('click', () => showReplay(replay.shown - 1));
 document.getElementById('replay-next').addEventListener('click', () => showReplay(replay.shown + 1));
+document.getElementById('show-mistake').addEventListener('click', () => { if (mistake?.move >= 0) showReplay(mistake.move + 1); });
 document.getElementById('replay-move').addEventListener('input', event => showReplay(Number(event.target.value)));
 document.getElementById('close-replay').addEventListener('click', () => {
   replay = null;

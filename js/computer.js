@@ -58,7 +58,8 @@ function createMemory() {
 }
 
 // Pick a column for yellow. Works on its own copy of the board.
-function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart = false }) {
+// With "skip", that column is left out, and the answer is -1 if every other column surely loses.
+function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart = false }, skip = -1) {
   const free = Array(COLS).fill(0);  // empty spaces left in each column
   const counts = [new Uint8Array(LINES.length), new Uint8Array(LINES.length)];  // yellow, red
   const deadline = performance.now() + time;
@@ -191,7 +192,8 @@ function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart
   // Yellow plays now, so yellow also started if the number of empty spaces is even.
   const firstSide = left % 2 === 0 ? 0 : 1;
 
-  let options = CENTER_FIRST.filter(c => free[c] > 0);
+  let options = CENTER_FIRST.filter(c => free[c] > 0 && c !== skip);
+  if (options.length === 0) return -1;
   if (Math.random() < random) return options[Math.floor(Math.random() * options.length)];
 
   // Look one move ahead, then two, and so on, until the level's limit or time runs out.
@@ -207,6 +209,7 @@ function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart
         values[col] = value;
         if (value > best) { best = value; bestCol = col; }
       }
+      if (skip >= 0 && best <= -WIN) return -1;
       choice = bestCol;
       equal = [];
       if (Math.abs(best) >= WIN) break;  // the result is already certain
@@ -227,11 +230,12 @@ let canUseWorker = true;    // false when the page is opened directly from a fol
 let isThinking = false;
 
 // Choose a column for the player whose turn it is, then call done(column).
-function think(level, done) {
+// It can also look at another board, for the side that plays there. For "skip" see chooseMove.
+function think(level, done, { from = grid, side = player, skip } = {}) {
   stopThinking();
   isThinking = true;
   // chooseMove always plays yellow, so swap the colours when it helps red.
-  const board = grid.map(row => row.map(cell => cell && player === 'red' ? other(cell) : cell));
+  const board = from.map(row => row.map(cell => cell && side === 'red' ? other(cell) : cell));
   const finish = col => { isThinking = false; done(col); };
 
   const thinkHere = () => {
@@ -239,7 +243,7 @@ function think(level, done) {
     // This freezes the page. The short waits let it show "thinking" first, and make sure
     // that clicks made during the freeze are ignored, not played.
     timer = setTimeout(() => {
-      const col = chooseMove(board, LEVELS[level]);
+      const col = chooseMove(board, LEVELS[level], skip);
       timer = setTimeout(() => finish(col), 30);
     }, 30);
   };
@@ -248,8 +252,21 @@ function think(level, done) {
     worker ??= new Worker('js/worker.js');
     worker.onmessage = event => finish(event.data);
     worker.onerror = event => { event.preventDefault(); stopWorker(); thinkHere(); };
-    worker.postMessage({ board, level });
+    worker.postMessage({ board, level, skip });
   } catch { thinkHere(); }
+}
+
+// Find the move that lost a finished game, then call done({ move, better }), or done(false).
+// It goes back through the loser's moves. While every other column loses too, the game was already
+// lost, so the mistake came earlier. It stops at the first move where another column was better.
+function findMistake(done) {
+  const loser = other(player);
+  const check = move => {
+    if (move < 0) return done(false);
+    think(5, better => better < 0 ? check(move - 2) : done({ move, better }),
+      { from: pastBoard(move).grid, side: loser, skip: moves[move] });
+  };
+  check(moves.length - 2);
 }
 
 function stopWorker() {

@@ -24,6 +24,8 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - Start: `load` restores `settings` and scores and replays `moves` with `place`, then `show`.
 - Screens: `show` switches `#home` and `#game`; `history.state` remembers which one is open.
 - Replay: `replay` is set while looking back at a finished game. `draw` shows `shownBoard()`.
+- Mistake: opening a replay calls `askMistake` -> `findMistake`, which goes back through the loser's
+  moves with `think` and `skip`. `mistake` is not saved: it is worked out again when needed.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
 - Items: `DISCS` and `THEMES` hold all looks, `applyItems` uses them. Classic, the main look, has
   its colours in `style.css`, its drawings in `ROOMS`, and a cat in `index.html` (`drawCat`).

@@ -290,6 +290,12 @@ dialog .scroll { max-height: calc(100svh - 86px); padding: 0 16px 16px; overflow
 #replay-move { flex: 1; min-width: 0; height: 36px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 #hint[aria-disabled="true"], #reset-score[aria-disabled="true"], #replay-controls [aria-disabled="true"] { opacity: .45; cursor: default; }
 
+/* On phones, "Back" and "Next" are only arrows, to leave room for the slider. */
+@media (max-width: 520px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  #replay-back span, #replay-next span { display: none; }
+  #buttons #replay-controls :is(#show-mistake, #close-replay) { padding-inline: 3px; }
+}
+
 /* Phones held upright: use the whole height, with the buttons at the bottom near the thumb. */
 @media (max-width: 520px) and (orientation: portrait) {
   #game { min-height: calc(100svh - 32px); }
