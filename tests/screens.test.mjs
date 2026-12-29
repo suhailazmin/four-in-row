@@ -203,6 +203,26 @@ for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and
   await page.run("document.body.style.fontFamily = ''");
 });
 
+for (const font of ['', 'Verdana']) test(`the replay controls fit, and the board keeps its place${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [568, 320], [640, 360], [844, 390], [900, 760]]) {
+    await page.size(width, height);
+    await page.board({ mode: 'computer', level: '3', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+    const board = () => page.run('JSON.stringify(boardEl.getBoundingClientRect())');
+    const before = await board();
+    await page.click('#open-replay');
+    await page.click('#replay-next');
+    const size = `${width}x${height}`;
+    assert.equal(await board(), before, `the board moved at ${size}`);
+    assert.deepEqual(await page.run(`({
+      wide: document.documentElement.scrollWidth > innerWidth, tall: document.documentElement.scrollHeight > innerHeight,
+      cut: [...document.querySelectorAll('#replay-controls, #replay-controls span, #status')].some(el => el.scrollWidth > el.clientWidth),
+      slider: document.getElementById('replay-move').offsetWidth >= 70,
+    })`), { wide: false, tall: false, cut: false, slider: true }, size);
+  }
+  await page.size(900, 760);
+});
+
 test('players can type names, which are used everywhere and remembered', async () => {
   await page.start();
   await page.drop(3);
@@ -351,6 +371,19 @@ test('keyboard players keep their place, and columns are described', async () =>
   assert.equal(await page.run("document.getElementById('status').getAttribute('role')"), 'status');
 });
 
+test('a replay works with the keyboard, and keeps the focus', async () => {
+  await page.board({ mode: 'computer', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  await page.click('#open-replay');
+  await page.press('ArrowRight', 39);
+  await page.press('ArrowRight', 39);
+  assert.equal((await page.state()).status, 'Move 2 of 7: Computer');
+  assert.equal(await page.run("document.getElementById('replay-move').getAttribute('aria-valuetext')"),
+    'Move 2 of 7: Computer, column 2');
+  assert.match(await page.run("boardEl.children[1].getAttribute('aria-label')"), /^Column 2, from bottom: [^,]+$/);
+  await page.click('#close-replay');
+  assert.equal(await page.run('document.activeElement.id'), 'open-replay');
+});
+
 test('reduced motion turns every animation off', async () => {
   await page.device({ 'prefers-reduced-motion': 'reduce' });
   await newVisit();
@@ -360,6 +393,9 @@ test('reduced motion turns every animation off', async () => {
   await page.drop(0, 1, 0, 1, 0, 1, 0);
   assert.equal((await page.state()).winning, 4);
   assert.equal(await page.run("!!document.getElementById('confetti')"), false);
+  assert.equal(await page.run('document.getAnimations().length'), 0);
+  await page.click('#open-replay');
+  await page.click('#replay-next');
   assert.equal(await page.run('document.getAnimations().length'), 0);
   await page.device({});
 });

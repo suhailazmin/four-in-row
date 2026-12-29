@@ -200,6 +200,7 @@ button:not(.column):active { transform: scale(.97); }
 }
 .cell.new::before { animation: drop .35s ease-in; }
 .cell.win { box-shadow: 0 0 0 4px #fff; animation: pulse .5s .35s 3 ease-in-out; }
+.cell.shown:not(.win) { box-shadow: 0 0 0 3px #fff; }  /* the newest disc in a replay */
 .won .cell:not(.win)::before { opacity: .45; }
 @keyframes pulse { 50% { transform: scale(1.1); } }
 @keyframes drop { from { transform: translateY(calc(var(--fall) * -125%)); } }
@@ -254,7 +255,10 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 .mini i { aspect-ratio: 1; border-radius: 50%; background: var(--hole); }
 #confirm-items { margin: 12px; padding: 12px; }
 
-#hint[aria-disabled="true"] { opacity: .45; cursor: default; }
+#replay-controls { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+#buttons #replay-controls button { flex: none; padding-inline: 8px; }
+#replay-move { flex: 1; min-width: 0; height: 36px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+#hint[aria-disabled="true"], #replay-controls [aria-disabled="true"] { opacity: .45; cursor: default; }
 #reset-score {
   min-height: 24px; padding: 0 8px; border: 0; background: none; color: var(--ink);
   font-size: .85rem; font-weight: 400; text-decoration: underline;

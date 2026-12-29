@@ -17,6 +17,9 @@ let timer;     // the computer's waiting move
 let hint = null;  // the suggested column, 'thinking', or null
 let hintsUsed;    // by each player in this game
 const MAX_HINTS = 3;
+// While looking back at a finished game: { shown: how many moves to show, forward: true after
+// one step ahead }. Otherwise null. A replay changes only what is shown, never the game.
+let replay = null;
 
 // One score for two-player games and one for each computer level.
 const scores = {};
@@ -35,11 +38,14 @@ const isComputerTurn = () => vsComputer() && player === 'yellow' && !isOver();
 
 const other = color => color === 'red' ? 'yellow' : 'red';
 
+const emptyBoard = () => Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
 function clearBoard() {
   stopThinking();
   hint = null;
+  replay = null;
   hintsUsed = { red: 0, yellow: 0 };
-  grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  grid = emptyBoard();
   player = starter;
   winCells = null;
   lastMove = null;
@@ -133,6 +139,21 @@ function findWin(row, col) {
     if (line.length >= 4) return line;
   }
   return null;
+}
+
+// What the screen shows: the game as it is now, or an earlier moment during a replay.
+// "active" is the player to highlight.
+function shownBoard() {
+  if (!replay) return { grid, winCells, lastMove, active: isOver() && !winCells ? null : player };
+  const past = { grid: emptyBoard(), winCells: null, lastMove: null, active: null };
+  moves.slice(0, replay.shown).forEach((col, i) => {
+    const row = past.grid.findLastIndex(cells => !cells[col]);
+    past.active = i % 2 === 0 ? starter : other(starter);
+    past.grid[row][col] = past.active;
+    past.lastMove = [row, col];
+  });
+  if (replay.shown === moves.length) past.winCells = winCells;
+  return past;
 }
 
 // ----- Saving in this browser -----

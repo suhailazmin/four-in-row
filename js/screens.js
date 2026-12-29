@@ -10,12 +10,14 @@ const choices = setupEl.elements;  // choices.mode, choices.level and choices.fi
 // ----- Home and game screens -----
 
 const levelName = level => ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'][level - 1];
+const sideName = color => !vsComputer() ? playerName(color) : color === 'red' ? 'You' : 'Computer';
 const gameName = () => vsComputer() ? `Computer · ${levelName(settings.level)}` : 'Two players';
 
 // Show 'home' or 'game'. The computer only plays while the game is on screen.
 function show(screen) {
   stopThinking();
   if (hint === 'thinking') hint = null;
+  replay = null;
   itemsEl.close();
   statsEl.close();
   homeEl.hidden = screen !== 'home';
@@ -64,6 +66,7 @@ function leaveGame() {
 }
 
 function statusText() {
+  if (replay) return replay.shown ? `Move ${replay.shown} of ${moves.length}: ${sideName(shownBoard().active)}` : 'Start of the game';
   if (winCells && vsComputer()) return player === 'red' ? 'You win!' : 'Computer wins!';
   if (isOver() && !winCells) return "It's a draw!";
   if (hint === 'thinking') return 'Looking for a hint…';
@@ -75,9 +78,10 @@ function statusText() {
 function draw() {
   const setText = (id, text) => { document.getElementById(id).textContent = text; };
   const score = currentScore();
+  const view = shownBoard();
   setText('status', statusText());
-  setText('red-name', vsComputer() ? 'You' : playerName('red'));
-  setText('yellow-name', vsComputer() ? 'Computer' : playerName('yellow'));
+  setText('red-name', sideName('red'));
+  setText('yellow-name', sideName('yellow'));
   setText('red-score', score.red);
   setText('yellow-score', score.yellow);
   setText('draw-score', score.draw);
@@ -90,13 +94,13 @@ function draw() {
   document.getElementById('hint').setAttribute('aria-label', `Hint, ${hintsLeft} left`);
   document.getElementById('hint').setAttribute('aria-disabled', !canAskHint());
   document.getElementById('sound').setAttribute('aria-pressed', sound);
-  statusEl.classList.toggle('over', isOver());
+  statusEl.classList.toggle('over', isOver() && !replay);
+  drawReplayButtons();
   // Highlight whose turn it is, or the winner. Nobody after a draw.
   for (const color of ['red', 'yellow']) {
-    document.querySelector(`.player.${color}`).classList.toggle('active',
-      player === color && (!isOver() || Boolean(winCells)));
+    document.querySelector(`.player.${color}`).classList.toggle('active', view.active === color);
   }
-  boardEl.classList.toggle('won', Boolean(winCells));
+  boardEl.classList.toggle('won', Boolean(view.winCells));
   boardEl.style.setProperty('--turn', `var(--${player}-disc)`);
 
   [...boardEl.children].forEach((column, c) => {
@@ -105,17 +109,43 @@ function draw() {
     // Not "disabled" here, so keyboard players keep their place on the board.
     column.setAttribute('aria-disabled', isComputerTurn());
     const nextRow = isOver() ? -1 : grid.findLastIndex(row => !row[c]);
-    const discs = grid.map(row => row[c]).filter(Boolean).reverse();
+    const discs = view.grid.map(row => row[c]).filter(Boolean).reverse();
     column.setAttribute('aria-label',
       `Column ${c + 1}, ${discs.length ? 'from bottom: ' + discs.map(discName).join(', ') : 'empty'}`);
     [...column.children].forEach((cell, r) => {
-      const isNew = lastMove && lastMove[0] === r && lastMove[1] === c;
-      const isWin = winCells && winCells.some(([wr, wc]) => wr === r && wc === c);
-      cell.className = ['cell', grid[r][c], isNew && 'new', isWin && 'win', r === nextRow && 'next'].filter(Boolean).join(' ');
+      const isLast = view.lastMove && view.lastMove[0] === r && view.lastMove[1] === c;
+      const isNew = isLast && (!replay || replay.forward);  // it drops in
+      const isWin = view.winCells && view.winCells.some(([wr, wc]) => wr === r && wc === c);
+      cell.className = ['cell', view.grid[r][c], isNew && 'new', replay && isLast && 'shown', isWin && 'win', r === nextRow && 'next'].filter(Boolean).join(' ');
       cell.style.setProperty('--fall', r + 1);
     });
   });
-  drawCat(!winCells ? '' : vsComputer() && player === 'yellow' ? 'asleep' : 'happy');
+  drawCat(!view.winCells ? '' : vsComputer() && player === 'yellow' ? 'asleep' : 'happy');
+}
+
+// After a game, "Replay" takes the place of "Hint". During a replay, its controls fill the bar.
+function drawReplayButtons() {
+  const controls = document.getElementById('replay-controls');
+  for (const item of document.getElementById('buttons').children) item.hidden = (item === controls) !== Boolean(replay);
+  if (!replay) {
+    document.getElementById('hint').hidden = isOver();
+    document.getElementById('open-replay').hidden = !isOver();
+    return;
+  }
+  const slider = document.getElementById('replay-move');
+  slider.max = moves.length;
+  slider.value = replay.shown;
+  slider.setAttribute('aria-valuetext', statusText() + (replay.shown ? `, column ${moves[replay.shown - 1] + 1}` : ''));
+  // Not "disabled", so keyboard players keep their place.
+  document.getElementById('replay-back').setAttribute('aria-disabled', replay.shown === 0);
+  document.getElementById('replay-next').setAttribute('aria-disabled', replay.shown === moves.length);
+}
+
+// Show the finished game as it was after this many moves.
+function showReplay(shown) {
+  if (shown < 0 || shown > moves.length) return;
+  replay = { shown, forward: shown === replay?.shown + 1 };
+  draw();
 }
 
 // The cat looks at the newest disc. It jumps when a player wins, and sleeps when the computer wins.
@@ -123,6 +153,7 @@ function drawCat(mood) {
   const cat = document.getElementById('cat');
   if (cat.getAttribute('class') !== mood) cat.setAttribute('class', mood);
   const center = el => { const box = el.getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+  const { lastMove } = shownBoard();
   let look = [0, 0];
   if (lastMove && !gameEl.hidden && !cat.hasAttribute('hidden')) {
     const [catX, catY] = center(cat.querySelector('.head'));
@@ -161,6 +192,20 @@ for (let c = 0; c < COLS; c++) {
 }
 document.getElementById('restart').addEventListener('click', () => { if (leaveGame()) newGame(); });
 document.getElementById('hint').addEventListener('click', askHint);
+document.getElementById('open-replay').addEventListener('click', () => {
+  document.getElementById('confetti')?.remove();
+  showReplay(0);
+  document.getElementById('replay-move').focus();  // then the arrow keys work at once
+});
+document.getElementById('replay-back').addEventListener('click', () => showReplay(replay.shown - 1));
+document.getElementById('replay-next').addEventListener('click', () => showReplay(replay.shown + 1));
+document.getElementById('replay-move').addEventListener('input', event => showReplay(Number(event.target.value)));
+document.getElementById('close-replay').addEventListener('click', () => {
+  replay = null;
+  lastMove = null;  // do not drop the last disc again
+  draw();
+  document.getElementById('open-replay').focus();
+});
 document.getElementById('home-button').addEventListener('click', () => history.back());
 document.getElementById('continue').addEventListener('click', openGame);
 document.getElementById('sound').addEventListener('click', () => {

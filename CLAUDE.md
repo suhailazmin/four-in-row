@@ -23,6 +23,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - Computer: `update` -> timer -> `think` -> `chooseMove` in `js/worker.js` -> `play`. Hints too.
 - Start: `load` restores `settings` and scores and replays `moves` with `place`, then `show`.
 - Screens: `show` switches `#home` and `#game`; `history.state` remembers which one is open.
+- Replay: `replay` is set while looking back at a finished game. `draw` shows `shownBoard()`.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
 - Items: `DISCS` and `THEMES` hold all looks, `applyItems` uses them. Classic, the main look, has
   its colours in `style.css`, its drawings in `ROOMS`, and a cat in `index.html` (`drawCat`).
@@ -43,6 +44,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - In every disc set the two pictures must differ in shape, not only in colour.
 - After a win, `player` stays as the winner. Scoring and `statusText` depend on it.
 - `load` must use `place`, not `play`, or finished games are scored again on each refresh.
+- A replay must not change `grid`, `moves` or `player`, or the finished game is saved wrong.
 - Before replacing a game, call `leaveGame`, and before `settings` change: giving up is a loss.
 - `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.
 - On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.

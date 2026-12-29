@@ -141,6 +141,52 @@ test('statistics count wins, losses, draws and streaks, for computer games only'
   assert.deepEqual(await page.run('stats[3]'), expected, 'kept after Reset and a refresh');
 });
 
+test('a finished game can be replayed, and the replay changes nothing', async () => {
+  // Yellow starts, so the colours must follow who really had the first turn.
+  await page.board({ mode: 'friend', level: '1', first: 'yellow' }, 'yellow', RED_WINS.slice(0, -1));
+  assert.equal(await page.run("document.getElementById('open-replay').hidden"), true, 'not during a game');
+  await page.drop(0);
+  const board = () => page.run("[...boardEl.children].map(column => [...column.children].map(cell => cell.classList.contains('red') ? 'r' : cell.classList.contains('yellow') ? 'y' : '.').join('')).join(' ')");
+  const saved = () => page.run("localStorage.getItem('four-in-a-row')");
+  const [endState, endBoard, endSave] = [await page.state(), await board(), await saved()];
+  assert.equal(endState.status, 'Yellow wins!');
+
+  await page.click('#open-replay');
+  assert.equal((await page.state()).discs, 0);
+  await page.click('#replay-back');
+  assert.equal((await page.state()).status, 'Start of the game', 'nothing before the start');
+  await page.click('#replay-next');
+  await page.click('#replay-next');
+  assert.equal((await page.state()).status, 'Move 2 of 7: Orange');
+  assert.equal((await board()).split(' ').slice(0, 2).join(' '), '.....y .....r');
+  assert.equal(await page.run("document.querySelectorAll('.cell.new').length"), 1, 'the disc drops in');
+  await page.click('#replay-back');
+  assert.equal((await page.state()).discs, 1);
+  assert.equal(await page.run("document.querySelectorAll('.cell.new').length"), 0, 'going back drops nothing');
+  await page.drop(4);
+  assert.equal((await page.state()).moves, 7, 'the board cannot be played');
+  for (let i = 0; i < 8; i++) await page.click('#replay-next');
+  assert.equal((await page.state()).status, 'Move 7 of 7: Yellow');
+  assert.equal((await page.state()).winning, 4);
+  await page.click('#replay-back');
+  await page.click('#close-replay');
+  assert.deepEqual(await page.state(), endState);
+  assert.equal(await board(), endBoard);
+
+  // Leaving in the middle of a replay is safe too.
+  await page.click('#open-replay');
+  await page.click('#sound');
+  await page.click('#sound');
+  assert.equal(await saved(), endSave);
+  await page.reload();
+  assert.deepEqual(await page.state(), endState);
+  await page.click('#open-replay');
+  await page.start();
+  assert.equal((await page.state()).status, "Orange's turn");
+  assert.equal(await page.run("document.getElementById('hint').hidden"), false);
+  await page.run('for (const key in scores) scores[key] = { red: 0, yellow: 0, draw: 0 }; save()');
+});
+
 test('giving up a computer game counts as a loss, but asks first', async () => {
   const level2 = { mode: 'computer', level: '2', first: 'red' };
   const setUp = async (settings, columns) => {
