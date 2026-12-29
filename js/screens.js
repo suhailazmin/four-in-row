@@ -75,11 +75,23 @@ function statusText() {
   return winCells ? `${playerName(player)} wins!` : `${playerName(player)}'s turn`;
 }
 
+// Only for screen readers, before the status: where the computer just played.
+function spokenText() {
+  const lastPlayer = winCells ? player : other(player);
+  if (!vsComputer() || !moves.length || lastPlayer === 'red' || replay || hint !== null) return '';
+  return `Computer played column ${moves.at(-1) + 1}. `;
+}
+
 function draw() {
-  const setText = (id, text) => { document.getElementById(id).textContent = text; };
+  // Unchanged text is left alone, or screen readers would read it again.
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el.textContent !== String(text)) el.textContent = text;
+  };
   const score = currentScore();
   const view = shownBoard();
-  setText('status', statusText());
+  setText('spoken', spokenText());
+  setText('status-text', statusText());
   setText('red-name', sideName('red'));
   setText('yellow-name', sideName('yellow'));
   setText('red-score', score.red);
@@ -187,9 +199,30 @@ for (let c = 0; c < COLS; c++) {
   const column = document.createElement('button');
   column.className = 'column';
   for (let r = 0; r < ROWS; r++) column.append(document.createElement('span'));
+  column.setAttribute('aria-keyshortcuts', c + 1);
   column.addEventListener('click', () => { if (!isComputerTurn()) play(c); });
   boardEl.append(column);
 }
+// Keyboard: 1 to 7 drops a disc, and the left and right arrows move between the columns.
+addEventListener('keydown', event => {
+  if (gameEl.hidden || document.querySelector('dialog[open]') || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (/^[1-7]$/.test(event.key)) {
+    // Holding the key down must not drop more discs.
+    if (!event.repeat && !isComputerTurn()) play(event.key - 1);
+    return;
+  }
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!step || event.target.id === 'replay-move') return;  // the slider uses the arrows itself
+  const columns = [...boardEl.children];
+  const from = columns.indexOf(document.activeElement);
+  // Full columns are skipped. From outside the board, start at the middle.
+  const next = from < 0 ? CENTER_FIRST.find(c => !columns[c].disabled)
+    : step > 0 ? columns.findIndex((column, c) => c > from && !column.disabled)
+    : columns.findLastIndex((column, c) => c < from && !column.disabled);
+  if (!columns[next]) return;
+  event.preventDefault();
+  columns[next].focus();
+});
 document.getElementById('restart').addEventListener('click', () => { if (leaveGame()) newGame(); });
 document.getElementById('hint').addEventListener('click', askHint);
 document.getElementById('open-replay').addEventListener('click', () => {

@@ -162,7 +162,7 @@ export async function openGame() {
       return {
         ...settings, starter, player, sound, moves: moves.length,
         screen: homeEl.hidden ? 'game' : 'home',
-        status: text('status'), button: text('restart-label'),
+        status: text('status-text'), button: text('restart-label'),
         score: [text('red-score'), text('yellow-score'), text('draw-score')].join('-'),
         discs: document.querySelectorAll('.cell.red, .cell.yellow').length,
         winning: document.querySelectorAll('.cell.win').length,

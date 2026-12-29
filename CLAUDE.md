@@ -35,6 +35,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - Old saves must still load. Keep `SAVE_KEY`, the saved field names, and the mode, level
   and first-turn values. Treat new fields as optional and check them in `load`.
 - Keep columns as real buttons with their `aria-label`, and keep `role="status"`.
+  `#spoken` inside it is hidden text for screen readers: where the computer played.
 - New animations must turn off under `prefers-reduced-motion`. Everything must fit a phone.
 
 ## Gotchas

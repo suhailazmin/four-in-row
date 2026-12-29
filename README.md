@@ -27,7 +27,9 @@ to line up four: across, down or diagonally.
 - A different picture on each player's disc, so you do not have to rely on colour
 - Sound and vibration, with a button to turn them off
 - Light and dark modes, following your device setting
-- Works with a keyboard and screen readers, and respects the reduced-motion setting
+- Works with a keyboard: press 1 to 7 to drop a disc, or use the left and right arrows and Enter
+- Works with screen readers, which also say where the computer played
+- Respects the reduced-motion setting
 
 ## Install it on your phone
 

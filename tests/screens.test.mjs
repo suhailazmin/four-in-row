@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { openGame, wait } from './browser.mjs';
 
 let page;
-before(async () => { page = await openGame(); });
+before(async () => { page = await openGame(); await page.skipSplash(); });
 after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
 
 // If a test stops with a window open, do not let that break the next ones.
@@ -369,6 +369,87 @@ test('keyboard players keep their place, and columns are described', async () =>
   assert.equal(await page.run('[...boardEl.children].indexOf(document.activeElement)'), 2);
   assert.match(await page.run("boardEl.children[2].getAttribute('aria-label')"), /^Column 3, from bottom: Orange/);
   assert.equal(await page.run("document.getElementById('status').getAttribute('role')"), 'status');
+});
+
+test('keys 1 to 7 drop a disc, and the arrows move between columns', async () => {
+  const friend = { mode: 'friend', level: '1', first: 'red' };
+  const played = () => page.run("moves.join('')");
+  const focused = () => page.run('[...boardEl.children].indexOf(document.activeElement)');
+  const right = () => page.press('ArrowRight', 39), left = () => page.press('ArrowLeft', 37);
+
+  await page.board(friend, 'red', []);
+  await page.press('1', 49);
+  await page.press('7', 55);
+  await page.press('8', 56);
+  await page.press('0', 48);
+  assert.equal(await played(), '06');
+  await page.run("dispatchEvent(new KeyboardEvent('keydown', { key: '2', repeat: true })); dispatchEvent(new KeyboardEvent('keydown', { key: '2', ctrlKey: true }))");
+  assert.equal(await played(), '06', 'not when held down, or with Ctrl');
+
+  // Column 5 is full, so the arrows skip it.
+  await page.board(friend, 'red', [4, 4, 4, 4, 4, 4]);
+  await page.run('document.activeElement.blur()');
+  await right();
+  assert.equal(await focused(), 3, 'starts in the middle');
+  await right();
+  assert.equal(await focused(), 5);
+  await right();
+  await right();
+  assert.equal(await focused(), 6, 'stops at the edge');
+  await left();
+  await left();
+  assert.equal(await focused(), 3);
+  await page.press('Enter', 13);
+  await page.press('5', 53);
+  assert.equal(await played(), '4444443', 'a full column takes no more discs');
+
+  // Not on the computer's turn, in a window, after the game, or on the home screen.
+  await page.start(VS_EXPERT);
+  await page.press('4', 52);
+  await page.press('4', 52);
+  assert.equal(await played(), '3');
+  await page.until('moves.length === 2');
+  await page.run('openItems()');
+  await page.press('1', 49);
+  await page.run('itemsEl.close()');
+  assert.equal((await page.state()).moves, 2);
+  await page.board(friend, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  await page.press('4', 52);
+  await right();
+  assert.equal((await page.state()).moves, 7);
+  await page.board(friend, 'red', [3]);
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await page.run("document.getElementById('name-red').focus()");
+  await page.press('1', 49);
+  assert.equal(await played(), '3');
+});
+
+test('screen readers hear where the computer played', async () => {
+  const heard = () => page.run("document.getElementById('status').textContent");
+  await page.start({ mode: 'computer', level: '1' });
+  assert.equal(await heard(), 'Your turn');
+  await page.press('4', 52);
+  assert.equal(await heard(), 'Computer is thinking…');
+  await page.until('moves.length === 2');
+  const column = await page.run('moves[1] + 1');
+  assert.equal(await heard(), `Computer played column ${column}. Your turn`);
+  assert.ok(await page.run("document.getElementById('spoken').offsetWidth") <= 1, 'it is not shown on the screen');
+  // Drawing the same thing again must not make screen readers repeat it.
+  assert.equal(await page.run(`(() => {
+    const watcher = new MutationObserver(() => {});
+    watcher.observe(statusEl, { childList: true, subtree: true, characterData: true });
+    draw();
+    return watcher.takeRecords().length;
+  })()`), 0);
+  await page.board({ mode: 'computer', level: '1', first: 'yellow' }, 'yellow', [0, 1, 0, 1, 0, 1, 0]);
+  assert.equal(await heard(), 'Computer played column 1. Computer wins!');
+  await page.click('#open-replay');
+  assert.equal(await heard(), 'Start of the game');
+  await page.board({ mode: 'computer', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  assert.equal(await heard(), 'You win!');
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3]);
+  assert.equal(await heard(), "Yellow's turn");
 });
 
 test('a replay works with the keyboard, and keeps the focus', async () => {
