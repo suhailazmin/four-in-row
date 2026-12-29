@@ -29,7 +29,9 @@ function show(screen) {
     choices.first.value = settings.first;
     document.getElementById('continue').hidden = moves.length === 0 || isOver();
     document.getElementById('continue-info').textContent = gameName();
+    for (const color in names) document.getElementById(`name-${color}`).value = names[color];
     drawChoices();
+    drawCat('');
   }
 }
 
@@ -37,8 +39,10 @@ function drawChoices() {
   const computer = choices.mode.value === 'computer';
   document.getElementById('level-choice').hidden = !computer;
   document.getElementById('level-name').textContent = levelName(choices.level.value);
-  document.getElementById('first-red').textContent = computer ? 'You' : discName('red');
-  document.getElementById('first-yellow').textContent = computer ? 'Computer' : discName('yellow');
+  document.getElementById('first-red').textContent = computer ? 'You' : playerName('red');
+  document.getElementById('first-yellow').textContent = computer ? 'Computer' : playerName('yellow');
+  document.getElementById('name-choice').hidden = computer;
+  for (const color in names) document.getElementById(`name-${color}`).placeholder = discName(color);
 }
 
 // Move keyboard and screen reader users to the top of the new screen.
@@ -57,15 +61,15 @@ function statusText() {
   if (hint === 'thinking') return 'Looking for a hint…';
   if (hint !== null) return `Hint: column ${hint + 1}`;
   if (vsComputer()) return player === 'red' ? 'Your turn' : 'Computer is thinking…';
-  return winCells ? `${discName(player)} wins!` : `${discName(player)}'s turn`;
+  return winCells ? `${playerName(player)} wins!` : `${playerName(player)}'s turn`;
 }
 
 function draw() {
   const setText = (id, text) => { document.getElementById(id).textContent = text; };
   const score = currentScore();
   setText('status', statusText());
-  setText('red-name', vsComputer() ? 'You' : discName('red'));
-  setText('yellow-name', vsComputer() ? 'Computer' : discName('yellow'));
+  setText('red-name', vsComputer() ? 'You' : playerName('red'));
+  setText('yellow-name', vsComputer() ? 'Computer' : playerName('yellow'));
   setText('red-score', score.red);
   setText('yellow-score', score.yellow);
   setText('draw-score', score.draw);
@@ -103,6 +107,41 @@ function draw() {
       cell.style.setProperty('--fall', r + 1);
     });
   });
+  drawCat(!winCells ? '' : vsComputer() && player === 'yellow' ? 'asleep' : 'happy');
+}
+
+// The cat looks at the newest disc. It jumps when a player wins, and sleeps when the computer wins.
+function drawCat(mood) {
+  const cat = document.getElementById('cat');
+  if (cat.getAttribute('class') !== mood) cat.setAttribute('class', mood);
+  const center = el => { const box = el.getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+  let look = [0, 0];
+  if (lastMove && !gameEl.hidden && !cat.hasAttribute('hidden')) {
+    const [catX, catY] = center(cat.querySelector('.head'));
+    const [x, y] = center(boardEl.children[lastMove[1]].children[lastMove[0]]);
+    const far = Math.hypot(x - catX, y - catY) || 1;
+    look = [(x - catX) / far * 2.6, (y - catY) / far * 2.6];
+  }
+  cat.style.setProperty('--look', `${look[0].toFixed(2)}px, ${look[1].toFixed(2)}px`);
+}
+
+// A burst of small shapes from the board after a win.
+function celebrate() {
+  document.getElementById('confetti')?.remove();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const confetti = document.createElement('div');
+  confetti.id = 'confetti';
+  confetti.setAttribute('aria-hidden', 'true');
+  const board = boardEl.getBoundingClientRect();
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement('i');
+    const angle = i / 36 * 2 * Math.PI, far = board.width * (.25 + Math.random() * .4);
+    piece.style.cssText = `left: ${board.x + board.width / 2}px; top: ${board.y + board.height / 2}px;
+      --x: ${Math.cos(angle) * far}px; --y: ${Math.sin(angle) * far - 60}px; --spin: ${Math.random() * 720 - 360}deg`;
+    confetti.append(piece);
+  }
+  document.body.append(confetti);
+  setTimeout(() => confetti.remove(), 2600);
 }
 
 for (let c = 0; c < COLS; c++) {
@@ -136,6 +175,20 @@ itemsForm.addEventListener('submit', () => {
   drawChoices();
 });
 setupEl.addEventListener('change', drawChoices);
+for (const color in names) {
+  const input = document.getElementById(`name-${color}`);
+  input.addEventListener('input', () => {
+    names[color] = input.value.trim();
+    save();
+    drawChoices();
+  });
+  // Enter only closes the keyboard. It must not start a new game by accident.
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    input.blur();
+  });
+}
 setupEl.addEventListener('submit', event => {
   event.preventDefault();
   settings = { mode: choices.mode.value, level: choices.level.value, first: choices.first.value };

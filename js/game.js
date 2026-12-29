@@ -11,6 +11,7 @@ let winCells;  // the winning discs, or null
 let lastMove;  // [row, col] of the newest disc, or null
 let moves;     // the columns played so far, in order
 let starter = 'red';  // who had the first turn in this game
+let names = { red: '', yellow: '' };  // typed by the players, for two-player games
 let sound = true;  // also turns vibration on and off
 let timer;     // the computer's waiting move
 let hint = null;  // the suggested column, 'thinking', or null
@@ -74,6 +75,7 @@ function play(col) {
   if (!place(col)) return;
   if (isOver()) countResult();
   update();
+  if (winCells && !(vsComputer() && player === 'yellow')) celebrate();
   try { playSound(); } catch { /* The game still works without sound. */ }
 }
 
@@ -136,7 +138,7 @@ const SAVE_KEY = 'four-in-a-row';
 function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      ...settings, starter, moves, scores, stats, hintsUsed, sound, ...items,
+      ...settings, starter, moves, scores, stats, hintsUsed, names, sound, ...items,
     }));
   } catch { /* Saving is blocked or full: the game still works. */ }
 }
@@ -152,6 +154,7 @@ function load() {
   if (['red', 'yellow', 'alternate'].includes(saved.first)) settings.first = saved.first;
   if (['red', 'yellow'].includes(saved.starter)) starter = saved.starter;
   if (saved.sound === false) sound = false;
+  for (const color in names) if (typeof saved.names?.[color] === 'string') names[color] = saved.names[color].trim().slice(0, 12);
   if (Object.hasOwn(DISCS, saved.discs ?? '')) items.discs = saved.discs;
   if (Object.hasOwn(THEMES, saved.theme ?? '')) items.theme = saved.theme;
   for (const key in scores) for (const result in scores[key]) {

@@ -134,9 +134,6 @@ const plant = c => line('M0-50V-150M0-80Q-20-100-34-108M0-70Q22-92 36-98', c.dar
 const sideboard = c => line('M24-44 12 0M176-44 188 0', c.dark, 7) + box(0, -150, 200, 108, c.orange, 5) + box(8, -142, 90, 92, c.yellow)
   + box(102, -142, 90, 42, c.pale) + box(102, -94, 90, 44, c.blue) + dot(88, -96, 4, c.dark) + dot(147, -121, 4, c.dark) + dot(147, -72, 4, c.pale)
   + grain('M60-142H98V-50H60ZM150-94H192V-50H150ZM150-142H192V-100H150Z');
-const cat = c => line('M30-8Q62-6 54-40', c.dark, 9) + shape('M-28 0Q-34-62-6-76H6Q34-62 28 0Z', c.dark)
-  + shape('M-24-118-10-106H10L24-118V-88Q18-66 0-66T-24-88Z', c.dark) + dot(-10, -92, 4.5, c.yellow) + dot(10, -92, 4.5, c.yellow)
-  + shape('M-4-84H4L0-79Z', c.orange) + shape('M-13-66H13L0-52Z', c.orange);
 const chair = c => line('M-34-40-50 0M34-40 50 0', c.dark, 6) + shape('M-56-150Q0-196 56-150L46-60H-46Z', c.blue)
   + grain('M6-172Q34-168 56-150L46-60H6Z') + shape('M-66-88Q-66-104-50-100V-62H50V-100Q66-104 66-88L58-34H-58Z', c.dark) + box(-46, -76, 92, 18, c.orange, 8);
 const shadow = c => shape('M-40 0H40L120 60H20Z', '#0f172a22');
@@ -145,12 +142,12 @@ const shadow = c => shape('M-40 0H40L120 60H20Z', '#0f172a22');
 const tallRoom = c => picture(at(44, 128, .8, lamp(c)) + at(356, 74, .8, lamp(c)), 400, 800, 'xMidYMin') + ', '
   + picture(`<defs>${GRAIN}</defs>` + box(0, 0, 400, 800, c.wall) + shape('M0 470A200 200 0 0 1 400 470V740H0Z', c.panel)
     + box(0, 740, 400, 60, c.floor) + box(0, 735, 400, 6, c.dark) + at(40, 780, .8, shadow(c)) + at(330, 784, .8, shadow(c))
-    + at(16, 782, .95, sideboard(c)) + at(256, 784, 1, cat(c)) + at(338, 784, .9, plant(c)), 400, 800, 'xMidYMax');
+    + at(16, 782, .95, sideboard(c)) + at(338, 784, .9, plant(c)), 400, 800, 'xMidYMax');
 const wideRoom = c => picture(`<defs>${GRAIN}</defs>` + box(0, 0, 1200, 700, c.wall) + shape('M250 610V350A350 350 0 0 1 950 350V610Z', c.panel)
   + box(0, 610, 1200, 90, c.floor) + box(0, 603, 1200, 8, c.dark) + at(120, 90, 1, windows(c)) + at(912, 250, 1, shelf(c)) + at(1058, 112, .9, poster(c))
   + at(980, 120, 1, clock(c)) + at(350, 40, .9, lamp(c)) + at(850, 30, .9, lamp(c))
   + scatter([[90, 640, 1], [260, 640, 1], [920, 640, 1], [1115, 640, 1]], shadow(c))
-  + at(90, 644, 1, plant(c)) + at(236, 646, 1.15, chair(c)) + at(874, 644, 1, sideboard(c)) + at(940, 495, .8, cat(c)) + at(1118, 648, 1, plant(c)),
+  + at(90, 644, 1, plant(c)) + at(236, 646, 1.15, chair(c)) + at(874, 644, 1, sideboard(c)) + at(1118, 648, 1, plant(c)),
   1200, 700);
 
 const THEMES = {
@@ -237,6 +234,7 @@ let items = { discs: 'classic', theme: 'classic' };
 
 const discPicture = (set, color) => picture(DISCS[set][color][1]);
 const discName = color => DISCS[items.discs][color][0];
+const playerName = color => names[color] || discName(color);  // in two-player games
 
 // Put a theme's colours on an element: the whole page, or one small preview.
 function paintTheme(el, theme) {
@@ -248,12 +246,25 @@ function paintTheme(el, theme) {
   el.style.setProperty('--on-accent', THEMES[theme].card || '');
 }
 
+// The cat is a separate drawing in the page, so it can move. It has the same size as the room behind it.
+const wideScreen = matchMedia('(orientation: landscape)');
+function placeCat() {
+  const catEl = document.getElementById('cat');
+  catEl.setAttribute('viewBox', wideScreen.matches ? '0 0 1200 700' : '0 0 400 800');
+  catEl.setAttribute('preserveAspectRatio', wideScreen.matches ? 'xMidYMid slice' : 'xMidYMax slice');
+  document.getElementById('cat-place').setAttribute('transform',
+    wideScreen.matches ? 'translate(940 495) scale(.8)' : 'translate(256 784)');
+}
+wideScreen.addEventListener('change', placeCat);
+placeCat();
+
 const ROOMS = { day: tallRoom(DAY), night: tallRoom(NIGHT), 'day-wide': wideRoom(DAY), 'night-wide': wideRoom(NIGHT) };
 for (const [name, room] of Object.entries(ROOMS)) document.documentElement.style.setProperty(`--${name}`, room);
 
 function applyItems() {
   const root = document.documentElement;
   paintTheme(root, items.theme);
+  document.getElementById('cat').toggleAttribute('hidden', items.theme !== 'classic');
   root.style.colorScheme = THEMES[items.theme].mode || '';
   root.style.setProperty('--red-disc', discPicture(items.discs, 'red'));
   root.style.setProperty('--yellow-disc', discPicture(items.discs, 'yellow'));

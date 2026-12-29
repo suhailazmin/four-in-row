@@ -10,7 +10,7 @@ saved in the browser. Plain HTML, CSS and JavaScript. `manifest.webmanifest`, `s
 Open `index.html` in a browser. There is no build step.
 After a change, run `node --test` (Node 22 or newer, with Chrome or Edge installed). It opens
 the real game in a hidden browser. Add a test in `tests/` for each new feature or fixed bug.
-GitHub runs them on every push too, but the live site updates even if they fail. By hand:
+GitHub runs them on every push too, and updates the live site only if they pass. By hand:
 - [ ] It looks right in light and dark mode, on a phone and held sideways.
 - [ ] Sounds are pleasant, match the disc landing, and the speaker button stops them.
 - [ ] On a real phone: install it, use the Back button, and open it in airplane mode.
@@ -25,7 +25,7 @@ GitHub runs them on every push too, but the live site updates even if they fail.
 - Screens: `show` switches `#home` and `#game`; `history.state` remembers which one is open.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
 - Items: `DISCS` and `THEMES` hold all looks, `applyItems` uses them. Classic, the main look, has
-  its colours in `style.css` and its drawings in `ROOMS`.
+  its colours in `style.css`, its drawings in `ROOMS`, and a cat in `index.html` (`drawCat`).
 
 ## Rules when editing
 - No libraries or build tools unless I ask. Put new code in the file it belongs to.
@@ -39,7 +39,7 @@ GitHub runs them on every push too, but the live site updates even if they fail.
 ## Gotchas
 - The computer is always yellow, even when it goes first. Many functions rely on this.
 - Read `settings` for the current game, not `choices`, which are not used until "Play".
-- 'red' and 'yellow' are only code names. Show people `discName(color)` instead.
+- 'red' and 'yellow' are only code names. Show people `playerName(color)`.
 - In every disc set the two pictures must differ in shape, not only in colour.
 - After a win, `player` stays as the winner. Scoring and `statusText` depend on it.
 - `load` must use `place`, not `play`, or finished games are scored again on each refresh.
@@ -48,7 +48,7 @@ GitHub runs them on every push too, but the live site updates even if they fail.
 - `game.js` and `computer.js` also run in the worker, so they must not use the page when loading.
 - Opened from a folder, workers are blocked: `think` then freezes the page for up to 1 second.
   Keep its two short timers. Stop a move with `stopThinking`, not only `clearTimeout`.
-- A new file the game needs must be added to `FILES` in `sw.js`, or it fails offline.
+- A new file the game needs must be added to `FILES` in `sw.js`, and to `tests.yml` if outside `js/`.
 - Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
 - The `294px` in the `#board` width is the space for everything around the board.
 

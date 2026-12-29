@@ -31,6 +31,21 @@
     <symbol id="i-computer" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
   </svg>
 
+  <!-- The cat of the Classic room. It is placed by placeCat and moved by drawCat. -->
+  <svg id="cat" aria-hidden="true"><g id="cat-place"><g class="body">
+    <path class="tail" d="M30-8Q62-6 54-40"/>
+    <path class="fur" d="M-28 0Q-34-62-6-76H6Q34-62 28 0Z"/>
+    <g class="head">
+      <path class="fur" d="M-24-118-10-106H10L24-118V-88Q18-66 0-66T-24-88Z"/>
+      <path class="orange" d="M-4-84H4L0-79ZM-13-66H13L0-52Z"/>
+      <g class="open"><circle cx="-10" cy="-92" r="5.5"/><circle cx="10" cy="-92" r="5.5"/>
+        <g class="pupils"><circle cx="-10" cy="-92" r="2.8"/><circle cx="10" cy="-92" r="2.8"/></g></g>
+      <path class="line smile" d="M-15-90Q-10-98-5-90M5-90Q10-98 15-90"/>
+      <path class="line shut" d="M-15-92Q-10-87-5-92M5-92Q10-87 15-92"/>
+    </g></g>
+    <path class="line z" d="M-34-116h8l-8 9h8"/><path class="line z" d="M-46-134h10l-10 11h10"/>
+  </g></svg>
+
   <section id="home">
     <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     <h1 tabindex="-1">Four in a Row</h1>
@@ -53,6 +68,13 @@
             <label><input type="radio" name="level" value="3" aria-label="3, Intermediate"><span>3</span></label>
             <label><input type="radio" name="level" value="4" aria-label="4, Advanced"><span>4</span></label>
             <label><input type="radio" name="level" value="5" aria-label="5, Expert"><span>5</span></label>
+          </div>
+        </fieldset>
+        <fieldset id="name-choice">
+          <legend>Names</legend>
+          <div class="names">
+            <label><i class="red"></i><input id="name-red" aria-label="Name of player 1" maxlength="12" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+            <label><i class="yellow"></i><input id="name-yellow" aria-label="Name of player 2" maxlength="12" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
           </div>
         </fieldset>
         <fieldset>

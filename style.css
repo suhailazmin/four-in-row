@@ -7,13 +7,13 @@
 /* The Classic theme. Other themes replace these colours: see THEMES in the script. */
 :root, .classic-colors {
   --page: #f8fafc; --ink: #0f172a; --card: #fff; --line: #94a3b8; --accent: #2563eb; --on-accent: #fff;
-  --board: #172554; --edge: #0b1436; --hole: #f8fafc; --scene: var(--day);
+  --cat: #172554; --board: #172554; --edge: #0b1436; --hole: #f8fafc; --scene: var(--day);
 }
 @media (orientation: landscape) { :root, .classic-colors { --scene: var(--day-wide); } }
 @media (prefers-color-scheme: dark) {
   :root, .classic-colors {
     --page: #0f172a; --ink: #f8fafc; --card: #1e293b; --line: #64748b;
-    --board: #2563eb; --edge: #1e3a8a; --hole: #0f172a; --scene: var(--night);
+    --cat: #3b5590; --board: #2563eb; --edge: #1e3a8a; --hole: #0f172a; --scene: var(--night);
   }
 }
 @media (prefers-color-scheme: dark) and (orientation: landscape) { :root, .classic-colors { --scene: var(--night-wide); } }
@@ -28,6 +28,37 @@ body {
   background: var(--page); color: var(--ink); font-family: system-ui, sans-serif;
 }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scene); }
+/* The cat in the Classic room. */
+#cat { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+#cat .fur { fill: var(--cat); }
+#cat .tail { fill: none; stroke: var(--cat); stroke-width: 9; stroke-linecap: round; transform-origin: 30px -8px; animation: sway 4s infinite ease-in-out; }
+#cat .orange { fill: var(--red); }
+#cat .open { fill: var(--yellow); transform-origin: 0 -92px; animation: blink 5s infinite; }
+#cat .pupils { fill: #0f172a; transform: translate(var(--look, 0, 0)); transition: transform .3s; }
+#cat .line { display: none; fill: none; stroke: var(--yellow); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#cat.happy .open, #cat.asleep .open { display: none; }
+#cat.happy .smile, #cat.asleep .shut, #cat.asleep .z { display: inline; }
+#cat.happy .body { animation: jump .55s .35s 4; }
+#cat.asleep .head { transform: translateY(7px); transition: transform .8s; }
+#cat.asleep .tail { animation: none; }
+#cat .z { stroke: var(--ink); animation: snore 2.4s infinite; }
+#cat .z:last-child { animation-delay: .5s; }
+@keyframes sway { 50% { transform: rotate(9deg); } }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
+@keyframes jump { 45% { transform: translateY(-34px); animation-timing-function: ease-in; } }
+@keyframes snore { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+#confetti { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+#confetti i { position: absolute; width: 14px; height: 14px; background: var(--red); animation: burst 1.9s .35s both ease-out; }
+#confetti i:nth-child(3n) { border-radius: 50%; background: var(--yellow); }
+#confetti i:nth-child(3n + 1) { background: #2563eb; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); width: 22px; height: 22px; }
+@keyframes burst {
+  from { transform: scale(0); }
+  35% { transform: translate(var(--x), var(--y)) rotate(calc(var(--spin) / 2)); opacity: 1; animation-timing-function: ease-in; }
+  to { transform: translate(var(--x), calc(var(--y) + 45vh)) rotate(var(--spin)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #cat * { animation: none !important; transition: none !important; } }
+
 h1 { margin: 0; font-size: 1.8rem; outline: none; }
 .tagline { margin: 0; font: 600 .8rem var(--title); letter-spacing: .16em; text-transform: uppercase; }
 #home .tagline { margin-top: -10px; }
@@ -97,6 +128,18 @@ button:not(.column):active { transform: scale(.97); }
 .tabs input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .tabs label:has(:checked) { background: var(--accent); color: var(--on-accent); }
 .tabs label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
+#first-red, #first-yellow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.names { display: flex; gap: 8px; flex: 1; min-width: 0; }
+.names label {
+  flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 10px; display: flex; align-items: center; gap: 8px;
+  border-radius: 14px; background: color-mix(in srgb, var(--ink) 10%, var(--card));
+}
+.names label:focus-within { outline: 3px solid var(--ink); outline-offset: 1px; }
+.names i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--red-disc); }
+.names i.yellow { background: var(--yellow-disc); }
+/* iPhones zoom in on text boxes with letters smaller than 16px. */
+.names input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 16px; }
+.names input::placeholder { color: inherit; opacity: .75; }
 #start, .main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 #start { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; font-size: 1.15rem; font-weight: 700; }
 #more { width: min(100%, 400px); display: flex; gap: 12px; }
@@ -119,7 +162,7 @@ button:not(.column):active { transform: scale(.97); }
 #score { align-self: center; text-align: center; }
 #score div { font-size: 1.7rem; line-height: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 #score small { display: block; font-size: .8rem; white-space: nowrap; }
-#status { margin: 0; font-size: 1.25rem; line-height: 1.8rem; font-weight: 700; text-align: center; }
+#status { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 1.25rem; line-height: 1.8rem; font-weight: 700; text-align: center; }
 #status.over { font-size: 1.7rem; font-weight: 800; }
 
 .player.red i, .cell.red::before { background: var(--red-disc); }
@@ -238,6 +281,7 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   .box { gap: 8px; padding: 10px; }
   .box legend { padding-bottom: 3px; }
   .tabs label { min-height: 34px; font-size: .75rem; gap: 5px; }
+  .names label { min-height: 42px; }
   #top h1 { padding: 7px 10px; font-size: .85rem; }
   .player, .player.yellow { font-size: .68rem; }
   #score small { font-size: .7rem; }
@@ -266,6 +310,7 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   .box legend b { float: none; display: block; }
   .box .tabs { flex: 1; min-width: 0; }
   .tabs label { min-height: 32px; padding: 2px; font-size: .7rem; gap: 5px; }
+  .names label { min-height: 40px; }
   #start { padding: 7px; }
   #game { grid-template-columns: auto minmax(0, 320px); }
   #board { grid-column: 1; grid-row: 1 / span 4; width: min(48vw, (100svh - 46px) * 7 / 6); }

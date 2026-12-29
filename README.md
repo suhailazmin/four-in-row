@@ -10,6 +10,7 @@ to line up four: across, down or diagonally.
 ## Features
 
 - Two players on one screen, or one player against the computer
+- Type your own names for two-player games
 - Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
 - A hint button that shows a good move, three times per player in each game
 - Statistics for each computer level: win rate, winning streak and best streak
@@ -17,7 +18,8 @@ to line up four: across, down or diagonally.
 - Separate scores for two-player games and for each computer level
 - Your game, settings and scores are saved in your browser, so you can continue later
 - Can be installed like an app, and works offline
-- A flat, mid-century style room behind the game, drawn for phones and wide screens, by day and by night
+- A flat, mid-century style room behind the game, drawn for phones and wide screens, by day and by night.
+  Its cat watches the discs, jumps when you win and sleeps when you lose
 - 15 disc sets and 15 themes to choose from, all free
 - A different picture on each player's disc, so you do not have to rely on colour
 - Sound and vibration, with a button to turn them off
@@ -50,7 +52,8 @@ You need [Node](https://nodejs.org) 22 or newer, and Chrome or Edge. In the proj
 node --test
 ```
 
-GitHub also runs them after every push. If your browser is not found, set `BROWSER_PATH` to its full path.
+GitHub also runs them after every push, and only updates the live site if they all pass
+(see `.github/workflows/tests.yml`). If your browser is not found, set `BROWSER_PATH` to its full path.
 
 ## Files
 

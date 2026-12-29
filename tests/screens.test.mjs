@@ -203,6 +203,82 @@ for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and
   await page.run("document.body.style.fontFamily = ''");
 });
 
+test('players can type names, which are used everywhere and remembered', async () => {
+  await page.start();
+  await page.drop(3);
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  const type = (color, text) => page.run(`(() => {
+    const input = document.getElementById('name-${color}');
+    input.focus();
+    input.value = ${JSON.stringify(text)};
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await type('red', ' Ali ');
+  await type('yellow', '<b>Sara</b>');
+  await page.press('Enter', 13);
+  assert.equal((await page.state()).screen, 'home', 'Enter does not start a new game');
+  assert.equal(await page.run("document.getElementById('first-red').textContent"), 'Ali');
+  await page.reload();
+  assert.equal(await page.run("document.getElementById('name-red').value"), 'Ali');
+  await page.click('#continue');
+  assert.equal((await page.state()).status, "<b>Sara</b>'s turn");
+  assert.equal(await page.run("document.getElementById('red-name').textContent"), 'Ali');
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  assert.equal((await page.state()).status, 'Ali wins!');
+  // Computer games do not use the names, and have no boxes for them.
+  await page.board({ mode: 'computer', level: '1', first: 'red' }, 'red', []);
+  assert.equal(await page.run("document.getElementById('red-name').textContent"), 'You');
+  await page.run("show('home')");
+  assert.equal(await page.run("document.getElementById('name-choice').hidden"), true);
+  // Damaged names in a save are ignored, and empty ones show the disc name.
+  await page.run(`localStorage.setItem('four-in-a-row', '{"names":{"red":7,"yellow":"  "}}')`);
+  await page.reload();
+  await page.start();
+  assert.equal((await page.state()).status, "Orange's turn");
+});
+
+test('long names do not break the layout', async () => {
+  for (const [width, height] of [[320, 568], [390, 664], [568, 320], [640, 360], [900, 760]]) {
+    await page.size(width, height);
+    await page.run("names = { red: 'WWWWWWWWWWWW', yellow: 'Mary Ann Lee' }");
+    await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+    for (const [screen, columns] of [['game', [0, 1, 0, 1, 0, 1, 0]], ['home', [3]]]) {
+      await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', columns);
+      await page.run(`show('${screen}')`);
+      assert.deepEqual(await page.run('[document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight]'),
+        [true, true], `${screen} ${width}x${height}`);
+    }
+  }
+  await page.run("names = { red: '', yellow: '' }");
+});
+
+test('the cat follows the game, and a win is celebrated', async () => {
+  const cat = () => page.run("document.getElementById('cat').getAttribute('class')");
+  const party = () => page.run("!!document.getElementById('confetti')");
+  const look = () => page.run("document.getElementById('cat').style.getPropertyValue('--look')");
+  const almost = [0, 1, 0, 1, 0, 1];
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', []);
+  await page.drop(0);
+  const left = await look();
+  await page.drop(6);
+  assert.notEqual(await look(), left, 'it looks at the newest disc');
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', almost);
+  assert.equal(await cat(), '');
+  await page.run('play(0)');
+  assert.deepEqual([await cat(), await party()], ['happy', true]);
+  await page.until("!document.getElementById('confetti')");
+  await page.board(VS_EXPERT, 'yellow', almost);
+  await page.run('play(0)');
+  assert.deepEqual([await cat(), await party()], ['asleep', false], 'the computer won');
+  await page.click('#restart');
+  assert.equal(await cat(), '');
+  // The cat lives only in the Classic room.
+  await page.run("items = { ...items, theme: 'ocean' }; applyItems()");
+  assert.equal(await page.run("getComputedStyle(document.getElementById('cat')).display"), 'none');
+  await page.run("items = { ...items, theme: 'classic' }; applyItems()");
+});
+
 test('discs have different symbols, and the landing space is previewed', async () => {
   await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3, 3]);
   const image = color => page.run(`getComputedStyle(document.querySelector('.cell.${color}'), '::before').backgroundImage`);
@@ -283,6 +359,7 @@ test('reduced motion turns every animation off', async () => {
   await page.start();
   await page.drop(0, 1, 0, 1, 0, 1, 0);
   assert.equal((await page.state()).winning, 4);
+  assert.equal(await page.run("!!document.getElementById('confetti')"), false);
   assert.equal(await page.run('document.getAnimations().length'), 0);
   await page.device({});
 });
