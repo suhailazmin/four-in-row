@@ -562,13 +562,73 @@ test('a finger can aim before dropping', async () => {
   assert.equal(await played(), '');
 });
 
+// Pretend the device changes to 'light' or 'dark', and wait until the page has heard about it.
+// Do not look at darkDevice.matches here: that makes the browser skip its "change" event.
+const setDevice = async mode => {
+  await page.device({ 'prefers-color-scheme': mode });
+  await page.run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))).then(() => 0)');
+};
+
 test('dark mode follows the device', async () => {
   const color = () => page.run('getComputedStyle(document.body).backgroundColor');
-  await page.device({ 'prefers-color-scheme': 'light' });
+  await setDevice('light');
   const light = await color();
-  await page.device({ 'prefers-color-scheme': 'dark' });
+  await setDevice('dark');
   assert.notEqual(await color(), light);
   await page.device({});
+});
+
+test('the sun and moon button switches light and dark, and is remembered', async () => {
+  const look = () => page.run(`[getComputedStyle(document.body).backgroundColor, getComputedStyle(document.documentElement).colorScheme,
+    document.querySelector('meta[name="theme-color"]').content, document.getElementById('shade').getAttribute('aria-pressed')].join(' ')`);
+  const LIGHT = 'rgb(248, 250, 252) light #f8fafc false', DARK = 'rgb(15, 23, 42) dark #0f172a true';
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3]);
+  await page.run("show('home')");
+  await setDevice('light');
+  assert.equal(await look(), LIGHT);
+  await page.click('#shade');
+  assert.equal(await look(), DARK);
+  await page.reload();
+  await page.run("show('home')");
+  assert.equal(await look(), DARK, 'after a refresh');
+  assert.equal(await page.run('moves.length'), 1, 'the game is kept');
+  await setDevice('dark');
+  await setDevice('light');
+  assert.equal(await look(), DARK, 'the device does not change a choice');
+  // Back to what the device uses: it follows the device again.
+  await page.click('#shade');
+  assert.equal(await look(), LIGHT);
+  assert.equal(await page.run('shade'), '');
+  await setDevice('dark');
+  assert.equal(await look(), DARK);
+  // Other themes have fixed colours, so there is nothing to switch.
+  await page.run("items.theme = 'ocean'; applyItems()");
+  assert.equal(await page.run("document.getElementById('shade').hidden"), true);
+  await page.run("items.theme = 'classic'; applyItems()");
+  // A damaged choice in a save is ignored.
+  await page.run(`localStorage.setItem(SAVE_KEY, '{"shade":"pink"}')`);
+  await page.reload();
+  assert.equal(await page.run('shade'), '');
+  await page.device({});
+});
+
+for (const font of ['', 'Verdana']) test(`the sun and moon button covers nothing on the home screen, to fit every size${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [460, 800], [568, 320], [640, 360], [844, 390], [900, 760], [1280, 720]]) {
+    await page.size(width, height);
+    for (const mode of ['friend', 'computer']) {
+      await page.board({ mode, level: '1', first: 'red' }, 'red', [3, 3]);
+      await page.run("show('home')");
+      assert.deepEqual(await page.run(`(() => {
+        const a = document.getElementById('shade').getBoundingClientRect();
+        return [...document.querySelectorAll('#home .logo, #home h1, #continue, .box, #more button')].filter(el => {
+          const b = el.getBoundingClientRect();
+          return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        }).map(el => el.id || el.className || el.tagName);
+      })()`), [], `${width}x${height} ${mode}`);
+    }
+  }
+  await page.size(900, 760);
 });
 
 test('sound plays for each result, and the button turns it off and is remembered', async () => {

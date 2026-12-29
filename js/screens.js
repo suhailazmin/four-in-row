@@ -343,6 +343,7 @@ document.getElementById('sound').addEventListener('click', () => {
   save();
   draw();
 });
+document.getElementById('shade').addEventListener('click', switchShade);
 buildItems();
 for (const button of document.querySelectorAll('.items-button')) button.addEventListener('click', openItems);
 for (const tab of itemsEl.querySelectorAll('[role="tab"]')) {

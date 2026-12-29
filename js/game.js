@@ -185,7 +185,7 @@ const SAVE_KEY = 'four-in-a-row';
 function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      ...settings, starter, moves, scores, stats, hintsUsed, names, sound, ...items,
+      ...settings, starter, moves, scores, stats, hintsUsed, names, sound, shade, ...items,
     }));
   } catch { /* Saving is blocked or full: the game still works. */ }
 }
@@ -201,6 +201,7 @@ function load() {
   if (['red', 'yellow', 'alternate'].includes(saved.first)) settings.first = saved.first;
   if (['red', 'yellow'].includes(saved.starter)) starter = saved.starter;
   if (saved.sound === false) sound = false;
+  if (['light', 'dark'].includes(saved.shade)) shade = saved.shade;
   for (const color in names) if (typeof saved.names?.[color] === 'string') names[color] = saved.names[color].trim().slice(0, 12);
   if (Object.hasOwn(DISCS, saved.discs ?? '')) items.discs = saved.discs;
   if (Object.hasOwn(THEMES, saved.theme ?? '')) items.theme = saved.theme;

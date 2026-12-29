@@ -10,13 +10,12 @@
   --cat: #172554; --board: #172554; --edge: #0b1436; --hole: #f8fafc; --scene: var(--day);
 }
 @media (orientation: landscape) { :root, .classic-colors { --scene: var(--day-wide); } }
-@media (prefers-color-scheme: dark) {
-  :root, .classic-colors {
-    --page: #0f172a; --ink: #f8fafc; --card: #1e293b; --line: #64748b;
-    --cat: #3b5590; --board: #2563eb; --edge: #1e3a8a; --hole: #0f172a; --scene: var(--night);
-  }
+/* data-dark is set by applyItems, from the device setting or the sun and moon button. */
+:root[data-dark], [data-dark] .classic-colors {
+  --page: #0f172a; --ink: #f8fafc; --card: #1e293b; --line: #64748b;
+  --cat: #3b5590; --board: #2563eb; --edge: #1e3a8a; --hole: #0f172a; --scene: var(--night);
 }
-@media (prefers-color-scheme: dark) and (orientation: landscape) { :root, .classic-colors { --scene: var(--night-wide); } }
+@media (orientation: landscape) { :root[data-dark], [data-dark] .classic-colors { --scene: var(--night-wide); } }
 * { box-sizing: border-box; }
 :root { --flat: 0 4px 0 color-mix(in srgb, var(--line) 65%, transparent); }
 /* A soft edge, so cards stand out on every background. */
@@ -109,6 +108,12 @@ button:not(.column):active { transform: scale(.97); }
 #home .logo span:nth-child(2), #home .logo span:nth-child(3) { background: var(--yellow-disc); }
 #home h1 { font: 700 clamp(1.4rem, 4.2svh, 2.2rem) var(--title); }
 
+/* The sun and moon button, in the corner. The picture is what a tap gives. */
+#shade {
+  position: absolute; top: 12px; right: 12px; display: flex; padding: 9px; border-radius: 50%;
+  border-color: color-mix(in srgb, var(--line) 65%, transparent); background: var(--card); color: var(--ink);
+}
+#shade[aria-pressed="true"] .moon, #shade[aria-pressed="false"] .sun { display: none; }
 #setup { width: min(100%, 400px); display: flex; flex-direction: column; gap: 12px; }
 #continue {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px; text-align: left;
@@ -338,6 +343,7 @@ dialog .scroll { max-height: calc(100svh - 86px); padding: 0 16px 16px; overflow
   #home { grid-template-columns: auto minmax(0, 380px); }
   #home .logo { --size: 76px; align-self: end; }
   #home h1 { font-size: 1.1rem; line-height: 1.8rem; }
+  #shade { top: 6px; right: auto; left: 6px; padding: 8px; }
   #more { align-self: start; width: 100%; flex-direction: column; gap: 6px; }
   #more button { padding: 6px 12px; }
   #setup { grid-column: 2; grid-row: 1 / span 3; width: 100%; gap: 8px; }

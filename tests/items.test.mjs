@@ -133,6 +133,7 @@ test('text is easy to read in every theme', async () => {
   const results = await check(false);
   for (const mode of ['light', 'dark']) {
     await page.device({ 'prefers-color-scheme': mode });
+    await page.until(`document.documentElement.hasAttribute('data-dark') === ${mode === 'dark'}`);
     results.push(...await check(true));
   }
   await page.device({});

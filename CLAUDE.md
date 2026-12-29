@@ -31,6 +31,8 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - Items: `DISCS` and `THEMES` hold all looks, `applyItems` uses them. Classic, the main look, has
   its colours in `style.css`, its drawings in `ROOMS`, and a cat in `index.html` (`drawCat`).
   `placeCat` puts it in the room or, in a game on a tall phone, on the board.
+- Light and dark: `shade` is the player's choice, or '' to follow the device. `applyItems` sets
+  `data-dark`, which `style.css` uses instead of `prefers-color-scheme`. Only Classic has both.
 
 ## Rules when editing
 - No libraries or build tools unless I ask. Put new code in the file it belongs to.

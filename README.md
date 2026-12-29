@@ -34,7 +34,7 @@ to line up four: across, down or diagonally.
 - 15 disc sets and 15 themes to choose from, all free
 - A different picture on each player's disc, so you do not have to rely on colour
 - Sound and vibration, with a button to turn them off
-- Light and dark modes, following your device setting
+- Light and dark modes. They follow your device, or tap the sun or moon on the home screen (Classic theme)
 - Works with a keyboard: press 1 to 7 to drop a disc, or use the left and right arrows and Enter
 - Works with screen readers, which also say where the computer played
 - Respects the reduced-motion setting

@@ -232,6 +232,20 @@ const THEME_COLORS = ['page', 'ink', 'card', 'line', 'accent', 'board', 'edge', 
 
 let items = { discs: 'classic', theme: 'classic' };
 
+// Light or dark, for the Classic theme. The other themes have their own fixed colours.
+const darkDevice = matchMedia('(prefers-color-scheme: dark)');
+let shade = '';  // 'light' or 'dark' if the player chose it, or '' to follow the device
+const isDark = () => shade ? shade === 'dark' : darkDevice.matches;
+darkDevice.addEventListener('change', applyItems);
+
+function switchShade() {
+  const next = isDark() ? 'light' : 'dark';
+  // The same as the device again? Then follow the device from now on.
+  shade = (next === 'dark') === darkDevice.matches ? '' : next;
+  save();
+  applyItems();
+}
+
 const discPicture = (set, color) => picture(DISCS[set][color][1]);
 const discName = color => DISCS[items.discs][color][0];
 const playerName = color => names[color] || discName(color);  // in two-player games
@@ -277,17 +291,19 @@ for (const [name, room] of Object.entries(ROOMS)) document.documentElement.style
 
 function applyItems() {
   const root = document.documentElement;
+  root.toggleAttribute('data-dark', isDark());
   paintTheme(root, items.theme);
+  const shadeButton = document.getElementById('shade');
+  shadeButton.hidden = items.theme !== 'classic';
+  shadeButton.setAttribute('aria-pressed', isDark());
   document.getElementById('cat').toggleAttribute('hidden', items.theme !== 'classic');
   placeCat();
-  root.style.colorScheme = THEMES[items.theme].mode || '';
+  root.style.colorScheme = THEMES[items.theme].mode || (isDark() ? 'dark' : 'light');
   root.style.setProperty('--red-disc', discPicture(items.discs, 'red'));
   root.style.setProperty('--yellow-disc', discPicture(items.discs, 'yellow'));
   // The colour of the phone's status bar.
-  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-    meta.dataset.classic ??= meta.content;
-    meta.content = THEMES[items.theme].page || meta.dataset.classic;
-  }
+  const page = getComputedStyle(root).getPropertyValue('--page').trim();
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = page;
 }
 
 const itemsEl = document.getElementById('items');
