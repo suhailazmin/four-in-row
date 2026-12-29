@@ -583,13 +583,13 @@ test('the sun and moon button switches light and dark, and is remembered', async
     document.querySelector('meta[name="theme-color"]').content, document.getElementById('shade').getAttribute('aria-pressed')].join(' ')`);
   const LIGHT = 'rgb(248, 250, 252) light #f8fafc false', DARK = 'rgb(15, 23, 42) dark #0f172a true';
   await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3]);
-  await page.run("show('home')");
+  await page.click('#home-button');  // not show('home'), or the Back history is wrong for later tests
+  await page.until('!homeEl.hidden');
   await setDevice('light');
   assert.equal(await look(), LIGHT);
   await page.click('#shade');
   assert.equal(await look(), DARK);
   await page.reload();
-  await page.run("show('home')");
   assert.equal(await look(), DARK, 'after a refresh');
   assert.equal(await page.run('moves.length'), 1, 'the game is kept');
   await setDevice('dark');
@@ -618,7 +618,8 @@ for (const font of ['', 'Verdana']) test(`the sun and moon button covers nothing
     await page.size(width, height);
     for (const mode of ['friend', 'computer']) {
       await page.board({ mode, level: '1', first: 'red' }, 'red', [3, 3]);
-      await page.run("show('home')");
+      await page.click('#home-button');
+      await page.until('!homeEl.hidden');
       assert.deepEqual(await page.run(`(() => {
         const a = document.getElementById('shade').getBoundingClientRect();
         return [...document.querySelectorAll('#home .logo, #home h1, #continue, .box, #more button')].filter(el => {
