@@ -61,6 +61,8 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - Opened from a folder, workers are blocked: `think` then freezes the page for up to 1 second.
   Keep its two short timers. Stop a move with `stopThinking`, not only `clearTimeout`.
 - A new file the game needs must be added to `FILES` in `sw.js`, and to `tests.yml` if outside `js/`.
+- The `og:` tags in `index.html` (preview of shared links) hold the live address. Change them if the
+  site moves. `icons/preview.png` is a still picture of Classic, and is not needed in `FILES`.
 - Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
 - The `294px` in the `#board` width is the space for everything around the board.
 

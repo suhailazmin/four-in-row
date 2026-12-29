@@ -27,6 +27,22 @@ test('the app can be installed', async () => {
   assert.deepEqual(answer.installabilityErrors, []);
 });
 
+test('a shared link has a preview with a picture', async () => {
+  const { url, title, text, image, sizes, bytes } = await page.run(`(async () => {
+    const tag = name => document.querySelector(\`meta[property="og:\${name}"]\`).content;
+    // The picture's address is on the live site, so look at the same file here.
+    const response = await fetch(tag('image').replace(tag('url'), ''));
+    const blob = await response.blob();
+    const { width, height } = await createImageBitmap(blob);
+    return { url: tag('url'), title: tag('title'), text: tag('description'), image: tag('image'), bytes: blob.size,
+      sizes: [[width, height], [Number(tag('image:width')), Number(tag('image:height'))]] };
+  })()`);
+  assert.ok(title && text);
+  assert.ok(url.startsWith('https://') && image.startsWith(url), 'apps need the full address');
+  assert.deepEqual(sizes, [[1200, 630], [1200, 630]]);
+  assert.ok(bytes < 300000, `${bytes} bytes is too big for some chat apps`);
+});
+
 test('online, the newest version is used', async () => {
   page.server.extraHtml = '<script>window.isNew = true</script>';
   await page.reload();

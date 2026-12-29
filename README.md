@@ -83,7 +83,7 @@ GitHub also runs them after every push, and only updates the live site if they a
 | `js/screens.js` | Home and game screens, buttons and startup |
 | `manifest.webmanifest` | App name, colours and icons, used when installing |
 | `sw.js` | Keeps a copy of the game so it works offline |
-| `icons/` | App icons |
+| `icons/` | App icons, and `preview.png`, the picture shown when the link is shared |
 | `tests/` | Automatic tests, run in a hidden browser |
 | `CLAUDE.md` | Notes and rules for editing the project with Claude Code |
 
