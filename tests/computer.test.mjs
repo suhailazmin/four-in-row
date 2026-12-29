@@ -55,9 +55,11 @@ for (const level of [4, 5]) {
   });
 }
 
-for (const level of [2, 3, 4]) {
+// These levels play partly at random. Level 4 wins by less, so it needs more games, or bad luck
+// alone fails the test now and then.
+for (const [level, games] of [[2, 100], [3, 100], [4, 400]]) {
   test(`level ${level} beats level ${level - 1}`, async t => {
-    const points = await page.run(`match(LEVELS[${level}], LEVELS[${level - 1}], 100)`);
+    const points = await page.run(`match(LEVELS[${level}], LEVELS[${level - 1}], ${games})`);
     t.diagnostic(`${Math.round(points * 100)}% of the points`);
     assert.ok(points > 0.55, `only ${points}`);
   });
