@@ -331,14 +331,6 @@ addEventListener('popstate', event => {
   show(event.state?.screen || 'home');
   focusTitle();
 });
-document.getElementById('reset-score').addEventListener('click', () => {
-  const { red, yellow, draw: draws } = currentScore();
-  if (red + yellow + draws === 0) return;
-  if (!confirm(`Are you sure? This sets the "${gameName()}" score back to 0.`)) return;
-  Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
-  save();
-  draw();
-});
 load();
 applyItems();
 

@@ -17,6 +17,11 @@ function drawStats() {
       row.insertCell().textContent = value;
     }
   }
+  // The score of the current or last game, which "Reset score" sets back to 0.
+  const { red, yellow, draw: draws } = currentScore();
+  document.getElementById('stats-score-name').textContent = `Score: ${gameName()}`;
+  document.getElementById('stats-score-text').textContent = `${sideName('red')} ${red}, ${sideName('yellow')} ${yellow}, draws ${draws}`;
+  document.getElementById('reset-score').setAttribute('aria-disabled', red + yellow + draws === 0);
 }
 
 document.getElementById('open-stats').addEventListener('click', () => {
@@ -28,6 +33,14 @@ document.getElementById('clear-stats').addEventListener('click', () => {
   if (!Object.values(stats).some(level => level.wins + level.losses + level.draws > 0)) return;
   if (!confirm('Are you sure? This clears the statistics of every level.')) return;
   for (const level in stats) stats[level] = emptyStats();
+  save();
+  drawStats();
+});
+document.getElementById('reset-score').addEventListener('click', () => {
+  const { red, yellow, draw: draws } = currentScore();
+  if (red + yellow + draws === 0) return;
+  if (!confirm(`Are you sure? This sets the "${gameName()}" score back to 0.`)) return;
+  Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
   save();
   drawStats();
 });

@@ -22,7 +22,8 @@ to line up four: across, down or diagonally.
 - Giving up a computer game after the first few moves counts as a loss (the game asks first),
   so a streak is always fair
 - Choose who goes first, or take turns
-- Separate scores for two-player games and for each computer level
+- Separate scores for two-player games and for each computer level. To reset the score of your
+  last game, open Stats
 - Your game, settings and scores are saved in your browser, so you can continue later
 - Can be installed like an app, and works offline
 - A flat, mid-century style room behind the game, drawn for phones and wide screens, by day and by night.

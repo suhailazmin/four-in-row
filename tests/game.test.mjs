@@ -96,6 +96,19 @@ test('"New game" cancels the computer\'s move', async () => {
   assert.equal((await page.state()).moves, 0);
 });
 
+// "Reset score" is in the statistics window, which opens from the home screen.
+async function resetScore() {
+  if (await page.run('homeEl.hidden')) await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await page.click('#open-stats');
+  await page.run("document.getElementById('reset-score').scrollIntoView()");
+  await page.click('#reset-score');
+  const shown = await page.run("document.getElementById('stats-score').querySelector('p').innerText.replace(/\\s+/g, ' ')");
+  await page.click('#close-stats');
+  await page.run("history.pushState({ screen: 'game' }, ''); show('game')");
+  return shown;
+}
+
 test('each level has its own score, and Reset asks first', async () => {
   const level = n => page.board({ mode: 'computer', level: n, first: 'red' }, 'red', []);
   await page.run("scores[1].red = 3; scores[2].yellow = 4; scores.friend.red = 1");
@@ -104,15 +117,15 @@ test('each level has its own score, and Reset asks first', async () => {
   await level('1');
   page.questions.length = 0;
   page.answer = false;
-  await page.click('#reset-score');
+  assert.equal(await resetScore(), 'Score: Computer · Beginner You 3, Computer 0, draws 0');
   assert.equal((await page.state()).score, '3-0-0');
   assert.match(page.questions.at(-1), /Computer · Beginner/);
   page.answer = true;
-  await page.click('#reset-score');
+  assert.equal(await resetScore(), 'Score: Computer · Beginner You 0, Computer 0, draws 0');
   await page.reload();
   assert.equal((await page.state()).score, '0-0-0');
   assert.equal(page.questions.length, 2);
-  await page.click('#reset-score');
+  await resetScore();
   assert.equal(page.questions.length, 2, 'nothing to reset, so no question');
   await level('2');
   assert.equal((await page.state()).score, '0-4-0');
@@ -136,7 +149,7 @@ test('statistics count wins, losses, draws and streaks, for computer games only'
   const expected = { wins: 3, losses: 1, draws: 1, streak: 0, best: 2 };
   assert.deepEqual(await page.run('stats[3]'), expected);
   await page.board(level3, 'red', []);
-  await page.click('#reset-score');
+  await resetScore();
   await page.reload();
   assert.equal((await page.state()).score, '0-0-0');
   assert.deepEqual(await page.run('stats[3]'), expected, 'kept after Reset and a refresh');

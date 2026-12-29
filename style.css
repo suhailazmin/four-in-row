@@ -219,7 +219,7 @@ button:not(.column):active { transform: scale(.97); }
 }
 #buttons button:not(.main) { background: none; color: var(--ink); }
 #hints-left { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: .8rem; line-height: 20px; }
-#home-button, #hint, #sound, .items-button, #cancel-items, #open-stats, #close-stats, #clear-stats { background: var(--card); color: var(--ink); }
+#home-button, #hint, #sound, .items-button, #cancel-items, #open-stats, #close-stats, #clear-stats, #reset-score { background: var(--card); color: var(--ink); }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
 
 dialog {
@@ -237,6 +237,10 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 #stats th:first-child { text-align: left; font-weight: 600; }
 #stats thead th { font-size: .85rem; font-weight: 400; }
 #stats p { margin: 12px 0; font-size: .85rem; }
+#stats-score { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; border-top: 1px solid var(--line); }
+#stats #stats-score p { min-width: 0; margin: 16px 0; overflow-wrap: anywhere; }
+#stats-score b { display: block; }
+#reset-score { flex: none; padding-inline: 14px; }
 [role="tablist"] { display: grid; grid-template-columns: 1fr 1fr; }
 [role="tab"] { border: 0; border-bottom: 3px solid var(--line); border-radius: 0; background: none; color: var(--ink); }
 [role="tab"][aria-selected="true"] { border-color: var(--accent); }
@@ -263,11 +267,7 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 #replay-controls { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
 #buttons #replay-controls button { flex: none; padding-inline: 8px; }
 #replay-move { flex: 1; min-width: 0; height: 36px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-#hint[aria-disabled="true"], #replay-controls [aria-disabled="true"] { opacity: .45; cursor: default; }
-#reset-score {
-  min-height: 24px; padding: 0 8px; border: 0; background: none; color: var(--ink);
-  font-size: .85rem; font-weight: 400; text-decoration: underline;
-}
+#hint[aria-disabled="true"], #reset-score[aria-disabled="true"], #replay-controls [aria-disabled="true"] { opacity: .45; cursor: default; }
 
 /* Phones held upright: use the whole height, with the buttons at the bottom near the thumb. */
 @media (max-width: 520px) and (orientation: portrait) {
@@ -294,7 +294,6 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   #top h1 { padding: 7px 10px; font-size: .85rem; }
   .player, .player.yellow { font-size: .68rem; }
   #score small { font-size: .7rem; }
-  #reset-score { padding: 0 2px; font-size: .7rem; }
   .player i { width: 32px; height: 32px; }
   #score div { font-size: 1.6rem; line-height: 1.8rem; }
   #start { padding: 9px; }
@@ -332,7 +331,6 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   .player span { max-width: 100%; }
   #score div { font-size: 1.5rem; line-height: 1.6rem; }
   #score small { font-size: .7rem; }
-  #reset-score { padding: 0 2px; font-size: .7rem; }
   #buttons button { flex-direction: column; gap: 1px; font-size: .75rem; }
   #hints-left { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 17px; padding: 0 4px; font-size: .7rem; line-height: 17px; }
 }

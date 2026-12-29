@@ -26,7 +26,7 @@ const scores = {};
 for (const key of ['friend', 1, 2, 3, 4, 5]) scores[key] = { red: 0, yellow: 0, draw: 0 };
 const currentScore = () => scores[vsComputer() ? settings.level : 'friend'];
 
-// Results against each computer level. "Reset" next to the score does not change these.
+// Results against each computer level. "Reset score" does not change these.
 const emptyStats = () => ({ wins: 0, losses: 0, draws: 0, streak: 0, best: 0 });
 const stats = {};
 for (const level of [1, 2, 3, 4, 5]) stats[level] = emptyStats();
