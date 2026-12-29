@@ -9,14 +9,15 @@ const choices = setupEl.elements;  // choices.mode, choices.level and choices.fi
 
 // ----- Home and game screens -----
 
-const gameName = () => vsComputer()
-  ? `Computer · ${choices.level.options[settings.level - 1].text.slice(3)}` : 'Two players';
+const levelName = level => choices.level.options[level - 1].text.slice(3);
+const gameName = () => vsComputer() ? `Computer · ${levelName(settings.level)}` : 'Two players';
 
 // Show 'home' or 'game'. The computer only plays while the game is on screen.
 function show(screen) {
   stopThinking();
   if (hint === 'thinking') hint = null;
   itemsEl.close();
+  statsEl.close();
   homeEl.hidden = screen !== 'home';
   gameEl.hidden = screen !== 'game';
   if (screen === 'game') {
@@ -69,7 +70,11 @@ function draw() {
   setText('draw-score', score.draw);
   setText('restart', isOver() ? 'Play again' : 'New game');
   setText('game-name', gameName());
-  document.getElementById('hint').setAttribute('aria-disabled', isOver() || isComputerTurn() || hint !== null);
+  // On the computer's turn, show how many hints you have left, not the computer.
+  const hintsLeft = MAX_HINTS - Math.min(MAX_HINTS, hintsUsed[vsComputer() ? 'red' : player]);
+  setText('hint', `Hint ${hintsLeft}`);
+  document.getElementById('hint').setAttribute('aria-label', `Hint, ${hintsLeft} left`);
+  document.getElementById('hint').setAttribute('aria-disabled', !canAskHint());
   document.getElementById('sound').setAttribute('aria-pressed', sound);
   statusEl.classList.toggle('over', isOver());
   // Highlight whose turn it is, or the winner. Nobody after a draw.

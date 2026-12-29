@@ -68,6 +68,56 @@ test('a hint shows a good column for the player whose turn it is', async () => {
   assert.equal(await page.run("hint === null && !document.querySelector('.column.hint')"), true);
 });
 
+test('each player gets three hints per game, and a refresh does not give more', async () => {
+  const label = () => page.run("document.getElementById('hint').textContent");
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', []);
+  assert.equal(await label(), 'Hint 3');
+  // Close to the end the answers are quick, so use a nearly full board.
+  await page.run('for (const col of [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 2, 3, 2, 3, 3, 2, 2, 3, 2, 3, 3, 2, 4, 5, 4, 5]) place(col); update()');
+  for (const left of [2, 1, 0]) {
+    await page.click('#hint');
+    await page.until("typeof hint === 'number'");
+    assert.equal(await label(), `Hint ${left}`);
+    if (left === 1) await page.reload(); else await page.run('hint = null; draw()');
+    assert.equal(await label(), `Hint ${left}`);
+  }
+  await page.click('#hint');
+  assert.equal(await page.run('hint'), null, 'no hints left');
+  await page.drop(5);
+  assert.equal(await label(), 'Hint 3', 'the other player has their own');
+  await page.click('#restart');
+  assert.equal(await label(), 'Hint 3');
+});
+
+test('the statistics window shows every level, fits, and asks before clearing', async () => {
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await page.run('stats[5] = { wins: 1888, losses: 944, draws: 0, streak: 188, best: 1888 }; stats[1] = emptyStats()');
+  for (const [width, height] of [[320, 568], [568, 320], [900, 760]]) {
+    await page.size(width, height);
+    await page.click('#open-stats');
+    const { rows, box, cut } = await page.run(`({
+      rows: [...document.querySelectorAll('#stats-rows tr')].map(row => [...row.cells].map(cell => cell.textContent)),
+      box: statsEl.getBoundingClientRect().toJSON(),
+      cut: statsEl.querySelector('.scroll').scrollWidth > statsEl.querySelector('.scroll').clientWidth,
+    })`);
+    assert.equal(rows.length, 5);
+    assert.deepEqual(rows[0], ['Beginner', '0', '–', '0', '0']);
+    assert.deepEqual(rows[4], ['Expert', '2832', '67%', '188', '1888']);
+    assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height, `${width}x${height}`);
+    assert.equal(cut, false, `cut off at ${width}x${height}`);
+    await page.click('#close-stats');
+  }
+  await page.click('#open-stats');
+  page.answer = false;
+  await page.run("document.getElementById('clear-stats').click()");
+  assert.equal(await page.run('stats[5].wins'), 1888);
+  page.answer = true;
+  await page.run("document.getElementById('clear-stats').click()");
+  assert.equal(await page.run('stats[5].wins'), 0);
+  await page.click('#close-stats');
+});
+
 test('playing, or leaving, cancels a hint that is still being worked out', async () => {
   await page.start();
   await page.click('#hint');

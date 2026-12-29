@@ -14,6 +14,7 @@ const FILES = [
   'js/computer.js',
   'js/items.js',
   'js/sound.js',
+  'js/stats.js',
   'js/screens.js',
   'js/worker.js',
   'manifest.webmanifest',

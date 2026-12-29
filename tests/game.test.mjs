@@ -117,6 +117,30 @@ test('each level has its own score, and Reset asks first', async () => {
   assert.equal((await page.state()).score, '0-4-0');
 });
 
+test('statistics count wins, losses, draws and streaks, for computer games only', async () => {
+  const level3 = { mode: 'computer', level: '3', first: 'red' };
+  const finish = async (settings, starter, columns) => {
+    await page.board(settings, starter, columns.slice(0, -1));
+    await page.run(`stopThinking(); play(${columns.at(-1)})`);
+  };
+  const DRAW = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 2, 3, 2, 3, 3, 2, 2, 3, 2, 3, 3, 2,
+    4, 5, 4, 5, 5, 4, 4, 5, 4, 5, 5, 4, 6, 6, 6, 6, 6, 6];
+  await finish(level3, 'red', RED_WINS);
+  await finish(level3, 'red', RED_WINS);
+  assert.deepEqual(await page.run('stats[3]'), { wins: 2, losses: 0, draws: 0, streak: 2, best: 2 });
+  await finish(level3, 'yellow', RED_WINS);
+  await finish(level3, 'red', RED_WINS);
+  await finish(level3, 'red', DRAW);
+  await finish({ mode: 'friend', level: '3', first: 'red' }, 'red', RED_WINS);
+  const expected = { wins: 3, losses: 1, draws: 1, streak: 0, best: 2 };
+  assert.deepEqual(await page.run('stats[3]'), expected);
+  await page.board(level3, 'red', []);
+  await page.click('#reset-score');
+  await page.reload();
+  assert.equal((await page.state()).score, '0-0-0');
+  assert.deepEqual(await page.run('stats[3]'), expected, 'kept after Reset and a refresh');
+});
+
 test('a save from the first version still loads', async () => {
   await page.run(`localStorage.setItem('four-in-a-row', JSON.stringify({
     mode: 'computer', level: '4', first: 'yellow', starter: 'yellow', moves: [3, 3],
@@ -127,16 +151,20 @@ test('a save from the first version still loads', async () => {
   assert.equal(state.level, '4');
   assert.equal(state.score, '0-7-0');
   assert.equal(state.sound, true);
+  assert.deepEqual(await page.run('stats[4]'), { wins: 0, losses: 7, draws: 0, streak: 0, best: 0 },
+    'statistics start from the old scores');
+  assert.deepEqual(await page.run('hintsUsed'), { red: 0, yellow: 0 });
 });
 
 test('damaged saves start a new game', async () => {
   for (const save of ['{oops', 'null', '5',
-    '{"mode":"x","level":"9","moves":[99,"a"],"scores":{"friend":{"red":-4}},"sound":"x"}']) {
+    '{"mode":"x","level":"9","moves":[99,"a"],"scores":{"friend":{"red":-4}},"sound":"x","stats":{"1":{"wins":-2,"best":"x"},"2":null},"hintsUsed":7}']) {
     await page.run(`localStorage.setItem('four-in-a-row', ${JSON.stringify(save)})`);
     await page.reload();
     const state = await page.state();
     assert.equal(state.moves, 0, save);
     assert.equal(state.status, "Red's turn", save);
     assert.equal(state.score, '0-0-0', save);
+    assert.equal(await page.run('Object.values(stats).every(level => Object.values(level).every(n => n === 0))'), true, save);
   }
 });

@@ -1,5 +1,7 @@
 # Four in a Row
 
+[![Tests](https://github.com/suhailazmin/four-in-row/actions/workflows/tests.yml/badge.svg)](https://github.com/suhailazmin/four-in-row/actions/workflows/tests.yml)
+
 A Four in a Row game for phones and computers. Drop discs into the board and be the first
 to line up four: across, down or diagonally.
 
@@ -9,7 +11,8 @@ to line up four: across, down or diagonally.
 
 - Two players on one screen, or one player against the computer
 - Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
-- A hint button that shows a good move
+- A hint button that shows a good move, three times per player in each game
+- Statistics for each computer level: win rate, winning streak and best streak
 - Choose who goes first, or take turns
 - Separate scores for two-player games and for each computer level
 - Your game, settings and scores are saved in your browser, so you can continue later
@@ -46,7 +49,7 @@ You need [Node](https://nodejs.org) 22 or newer, and Chrome or Edge. In the proj
 node --test
 ```
 
-If your browser is not found, set `BROWSER_PATH` to its full path.
+GitHub also runs them after every push. If your browser is not found, set `BROWSER_PATH` to its full path.
 
 ## Files
 
@@ -59,6 +62,7 @@ If your browser is not found, set `BROWSER_PATH` to its full path.
 | `js/worker.js` | Runs the computer player in the background |
 | `js/items.js` | Disc sets and themes |
 | `js/sound.js` | Sound and vibration |
+| `js/stats.js` | The statistics window |
 | `js/screens.js` | Home and game screens, buttons and startup |
 | `manifest.webmanifest` | App name, colours and icons, used when installing |
 | `sw.js` | Keeps a copy of the game so it works offline |

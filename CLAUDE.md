@@ -10,14 +10,15 @@ saved in the browser. Plain HTML, CSS and JavaScript. `manifest.webmanifest`, `s
 Open `index.html` in a browser. There is no build step.
 After a change, run `node --test` (Node 22 or newer, with Chrome or Edge installed). It opens
 the real game in a hidden browser. Add a test in `tests/` for each new feature or fixed bug.
-The tests cannot judge these, so check them by hand:
+GitHub runs them on every push too, but the live site updates even if they fail. By hand:
 - [ ] It looks right in light and dark mode, on a phone and held sideways.
 - [ ] Sounds are pleasant, match the disc landing, and the speaker button stops them.
 - [ ] On a real phone: install it, use the Back button, and open it in airplane mode.
 
 ## Code structure
 - `index.html` is the page and `style.css` the looks. The code is in `js/`: `game.js` (rules,
-  scores, saving), `computer.js`, `items.js` (discs, themes), `sound.js`, `screens.js`.
+  scores, saving), `computer.js`, `items.js` (discs, themes), `sound.js`,
+  `stats.js`, `screens.js`.
 - State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
 - Move: click -> `play` -> `place` (rules, `findWin`) -> score -> `update` -> `save` + `draw`.
 - Computer: `update` -> timer -> `think` -> `chooseMove` in `js/worker.js` -> `play`. Hints too.
@@ -33,8 +34,7 @@ The tests cannot judge these, so check them by hand:
 - Old saves must still load. Keep `SAVE_KEY`, the saved field names, and the mode, level
   and first-turn values. Treat new fields as optional and check them in `load`.
 - Keep columns as real buttons with their `aria-label`, and keep `role="status"`.
-- New animations must turn off under `prefers-reduced-motion`.
-- It must still fit and work on a phone screen.
+- New animations must turn off under `prefers-reduced-motion`. Everything must fit a phone.
 
 ## Gotchas
 - The computer is always yellow, even when it goes first. Many functions rely on this.

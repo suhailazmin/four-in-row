@@ -46,6 +46,7 @@
       </label>
       <div class="row">
         <button type="button" class="items-button">Items</button>
+        <button type="button" id="open-stats">Stats</button>
         <button id="start">Play</button>
       </div>
     </form>
@@ -96,12 +97,29 @@
     </form>
   </dialog>
 
+  <dialog id="stats" aria-labelledby="stats-title">
+    <header>
+      <h2 id="stats-title">Statistics</h2>
+      <button id="close-stats">Close</button>
+    </header>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Level</th><th scope="col">Played</th><th scope="col">Won</th>
+          <th scope="col">Streak</th><th scope="col">Best</th></tr></thead>
+        <tbody id="stats-rows"></tbody>
+      </table>
+      <p>Games against the computer. A streak is how many you win in a row. Unfinished games do not count.</p>
+      <button id="clear-stats">Clear statistics</button>
+    </div>
+  </dialog>
+
 <!-- Plain scripts that share their functions, so the order matters. They are not modules,
      because modules do not work when the page is opened directly from a folder. -->
 <script src="js/game.js"></script>
 <script src="js/computer.js"></script>
 <script src="js/items.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/stats.js"></script>
 <script src="js/screens.js"></script>
 </body>
 </html>
