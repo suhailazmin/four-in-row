@@ -12,6 +12,7 @@ to line up four: across, down or diagonally.
 - Two players on one screen, or one player against the computer
 - Type your own names for two-player games
 - Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
+- A "How to play" window on the home screen, with the rules and tips
 - A hint button that shows a good move, three times per player in each game
 - Replay a finished game move by move, to see where it was won or lost
 - Statistics for each computer level: win rate, winning streak and best streak

@@ -31,6 +31,7 @@
     <symbol id="i-done" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-11"/></symbol>
     <symbol id="i-items" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="5"/><circle cx="15.5" cy="15.5" r="5" fill="currentColor"/></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9" stroke-width="3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.5a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 17v.1"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-8 12-8 12 0M16 14.5c4 0 6 2 6 5.5"/></symbol>
     <symbol id="i-computer" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
   </svg>
@@ -95,6 +96,7 @@
     <div id="more">
       <button class="items-button"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg>Items</button>
       <button id="open-stats"><svg class="icon" aria-hidden="true"><use href="#i-stats"/></svg>Stats</button>
+      <button id="open-help"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>How to play</button>
     </div>
   </section>
 
@@ -167,6 +169,33 @@
         <p><b id="stats-score-name"></b><span id="stats-score-text"></span></p>
         <button id="reset-score">Reset score</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <header>
+      <h2 id="help-title">How to play</h2>
+      <button id="close-help">Close</button>
+    </header>
+    <div class="scroll">
+      <p>Take turns dropping a disc into a column. It falls to the lowest empty space.
+        The first to line up four discs wins: across, down or diagonally.</p>
+      <div id="examples" aria-hidden="true"></div>
+      <p>If the board fills up and nobody has four in a row, it is a draw.</p>
+      <h3>Dropping a disc</h3>
+      <ul>
+        <li><b>Touch:</b> tap a column. Or hold a finger on the board to aim, slide to another column, and lift
+          to drop. Slide off the board to cancel.</li>
+        <li><b>Mouse:</b> click a column.</li>
+        <li><b>Keyboard:</b> press 1 to 7. Or choose a column with the left and right arrows, then press Enter.</li>
+      </ul>
+      <h3>Good to know</h3>
+      <ul>
+        <li><b>Hint</b> shows a good move. Each player has three in every game.</li>
+        <li><b>Replay</b> shows a finished game again, move by move.</li>
+        <li>Against the computer, giving up after the first few moves counts as a loss.</li>
+        <li>Your game is saved, so you can close it and continue later.</li>
+      </ul>
     </div>
   </dialog>
 

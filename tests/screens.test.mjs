@@ -8,7 +8,7 @@ before(async () => { page = await openGame(); await page.skipSplash(); });
 after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
 
 // If a test stops with a window open, do not let that break the next ones.
-beforeEach(() => page.run("askEl.close(); itemsEl.close(); statsEl.close(); document.body.style.fontFamily = ''"));
+beforeEach(() => page.run("askEl.close(); itemsEl.close(); statsEl.close(); helpEl.close(); document.body.style.fontFamily = ''"));
 
 const hasSplash = () => page.run("!!document.getElementById('splash')");
 const newVisit = () => page.load();
@@ -197,6 +197,37 @@ test('a finished game cannot be continued', async () => {
   assert.equal((await page.state()).canContinue, false);
 });
 
+for (const font of ['', 'Verdana']) test(`"How to play" opens from home, fits, and closes without changing the game${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3, 3]);
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  const saved = await page.run('localStorage.getItem(SAVE_KEY)');
+  for (const [width, height] of [[320, 568], [360, 640], [568, 320], [900, 760]]) {
+    await page.size(width, height);
+    await page.click('#open-help');
+    const size = `${width}x${height}`;
+    const { open, box, cut, reachable } = await page.run(`(() => {
+      const scroll = helpEl.querySelector('.scroll');
+      const result = { open: helpEl.open, box: helpEl.getBoundingClientRect().toJSON(), cut: scroll.scrollWidth > scroll.clientWidth };
+      scroll.scrollTop = scroll.scrollHeight;  // the last line can be read too
+      result.reachable = scroll.querySelector('ul:last-child').getBoundingClientRect().bottom <= result.box.bottom;
+      return result;
+    })()`);
+    assert.deepEqual({ open, cut, reachable }, { open: true, cut: false, reachable: true }, size);
+    assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height, size);
+    await page.click('#close-help');
+    assert.equal(await page.run('helpEl.open'), false, size);
+  }
+  // Every small board shows four in a row, and Escape closes the window too.
+  assert.deepEqual(await page.run("[...document.querySelectorAll('#examples div')].map(board => board.querySelectorAll('.red').length)"), [4, 4, 4]);
+  await page.click('#open-help');
+  await page.press('Escape', 27);
+  await page.until('!helpEl.open');
+  assert.equal(await page.run('document.activeElement.id'), 'open-help', 'keyboard players keep their place');
+  assert.equal(await page.run('localStorage.getItem(SAVE_KEY)'), saved);
+});
+
 for (const font of ['', 'Verdana']) test(`the "Are you sure?" box fits, and only its own button means yes${font && ', in a wide font'}`, async () => {
   await page.run(`document.body.style.fontFamily = '${font}'`);
   const isOpen = () => page.run('askEl.open');
@@ -269,7 +300,7 @@ for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and
       const { wide, tall, cut } = await page.run(`({
         wide: document.documentElement.scrollWidth - innerWidth,
         tall: document.documentElement.scrollHeight - innerHeight,
-        cut: [...document.querySelectorAll('.player span, .tabs span, #buttons span')].some(text => text.scrollWidth > text.clientWidth || text.scrollWidth > text.parentElement.clientWidth)
+        cut: [...document.querySelectorAll('.player span, .tabs span, #buttons span, #more button')].some(text => text.scrollWidth > text.clientWidth || text.scrollWidth > text.parentElement.clientWidth)
           || [...document.querySelectorAll('.tabs')].some(tabs => tabs.scrollWidth > tabs.clientWidth),
       })`);
       assert.ok(wide <= 0, `${screen} ${width}x${height} is ${wide}px too wide`);

@@ -5,6 +5,7 @@ const statusEl = document.getElementById('status');
 const homeEl = document.getElementById('home');
 const gameEl = document.getElementById('game');
 const askEl = document.getElementById('ask');
+const helpEl = document.getElementById('help');
 const setupEl = document.getElementById('setup');
 const choices = setupEl.elements;  // choices.mode, choices.level and choices.first
 
@@ -23,6 +24,7 @@ function show(screen) {
   askEl.close();
   itemsEl.close();
   statsEl.close();
+  helpEl.close();
   homeEl.hidden = screen !== 'home';
   gameEl.hidden = screen !== 'game';
   placeCat();
@@ -227,6 +229,24 @@ for (let c = 0; c < COLS; c++) {
   column.addEventListener('click', () => { if (!isComputerTurn()) play(c); });
   boardEl.append(column);
 }
+
+// ----- How to play -----
+
+// Three small boards of 4x4 that show a win, in the chosen discs. Cells are numbered from the top left.
+for (const line of [[12, 13, 14, 15], [1, 5, 9, 13], [3, 6, 9, 12]]) {
+  const example = document.createElement('div');
+  for (let i = 0; i < 16; i++) {
+    const cell = document.createElement('i');
+    cell.classList.toggle('red', line.includes(i));
+    example.append(cell);
+  }
+  document.getElementById('examples').append(example);
+}
+document.getElementById('open-help').addEventListener('click', () => {
+  helpEl.showModal();
+  helpEl.querySelector('.scroll').scrollTop = 0;
+});
+document.getElementById('close-help').addEventListener('click', () => helpEl.close());
 
 // ----- Aiming with a finger -----
 
