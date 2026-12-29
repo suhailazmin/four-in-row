@@ -377,6 +377,53 @@ test('the cat follows the game, and a win is celebrated', async () => {
   await page.run("items = { ...items, theme: 'classic' }; applyItems()");
 });
 
+test('in a game on a tall phone, the cat sits on the board', async () => {
+  const game = { mode: 'computer', level: '3', first: 'red' };
+  const place = () => page.run(`(() => {
+    const box = el => el.getBoundingClientRect();
+    const cat = document.getElementById('cat'), body = box(cat.querySelector('.fur'));
+    return {
+      onBoard: gameEl.contains(cat) && Math.abs(body.bottom - box(boardEl).top) < 2,
+      clear: box(cat.querySelector('.head')).top >= box(statusEl).bottom,
+      fits: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
+    };
+  })()`);
+  for (const font of ['', 'Verdana']) {
+    await page.run(`document.body.style.fontFamily = '${font}'`);
+    for (const [width, height] of [[320, 720], [375, 720], [400, 740], [390, 844], [430, 766], [520, 842]]) {
+      await page.size(width, height);
+      await page.board(game, 'red', [3, 3]);
+      assert.deepEqual(await place(), { onBoard: true, clear: true, fits: true }, `${width}x${height} ${font}`);
+    }
+  }
+  // At the top of its jump, it does not cover the message.
+  await page.run("document.getElementById('cat').setAttribute('class', 'happy')");
+  assert.equal(await page.run(`(() => {
+    const jump = document.getAnimations().find(animation => animation.animationName === 'jump');
+    jump.pause();
+    jump.currentTime = 350 + 550 * .45;
+    return document.querySelector('#cat .head').getBoundingClientRect().top >= statusEl.getBoundingClientRect().bottom;
+  })()`), true);
+  // It goes back to the room on the home screen, and stays there on other screens.
+  await page.run("show('home')");
+  assert.equal((await place()).onBoard, false);
+  await page.run("show('game')");
+  assert.equal((await place()).onBoard, true);
+  for (const [width, height] of [[390, 664], [844, 390], [900, 760]]) {
+    await page.size(width, height);
+    await page.until("!gameEl.contains(document.getElementById('cat'))");
+    assert.equal((await place()).fits, true, `${width}x${height}`);
+  }
+  // Other themes have no cat, so they keep no room for it.
+  await page.size(390, 844);
+  await page.until("gameEl.contains(document.getElementById('cat'))");
+  await page.run("items = { ...items, theme: 'ocean' }; applyItems()");
+  assert.equal((await place()).onBoard, false);
+  await page.run("items = { ...items, theme: 'classic' }; applyItems()");
+  assert.equal((await place()).onBoard, true);
+  await page.size(900, 760);
+});
+
 test('discs have different symbols, and the landing space is previewed', async () => {
   await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3, 3]);
   const image = color => page.run(`getComputedStyle(document.querySelector('.cell.${color}'), '::before').backgroundImage`);

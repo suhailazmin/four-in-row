@@ -30,6 +30,8 @@ body {
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scene); }
 /* The cat in the Classic room. */
 #cat { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+/* On a tall phone: on top of the board. The margin closes the gap above the board. */
+#game #cat { position: relative; inset: auto; flex: none; width: 64px; height: 76px; margin-bottom: -16px; overflow: visible; --jump: -18px; }
 #cat .fur { fill: var(--cat); }
 #cat .tail { fill: none; stroke: var(--cat); stroke-width: 9; stroke-linecap: round; transform-origin: 30px -8px; animation: sway 4s infinite ease-in-out; }
 #cat .orange { fill: var(--red); }
@@ -45,7 +47,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 #cat .z:last-child { animation-delay: .5s; }
 @keyframes sway { 50% { transform: rotate(9deg); } }
 @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
-@keyframes jump { 45% { transform: translateY(-34px); animation-timing-function: ease-in; } }
+@keyframes jump { 45% { transform: translateY(var(--jump, -34px)); animation-timing-function: ease-in; } }
 @keyframes snore { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
 #confetti { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
@@ -295,6 +297,7 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 }
 @media (max-width: 350px) {
   section { gap: 10px; }
+  #game #cat { margin-bottom: -10px; }
   .box { gap: 8px; padding: 10px; }
   .box legend { padding-bottom: 3px; }
   .tabs label { min-height: 34px; font-size: .75rem; gap: 5px; }

@@ -27,7 +27,7 @@ to line up four: across, down or diagonally.
 - Your game, settings and scores are saved in your browser, so you can continue later
 - Can be installed like an app, and works offline
 - A flat, mid-century style room behind the game, drawn for phones and wide screens, by day and by night.
-  Its cat watches the discs, jumps when you win and sleeps when you lose
+  Its cat watches the discs, jumps when you win and sleeps when you lose. On tall phones it sits on the board
 - 15 disc sets and 15 themes to choose from, all free
 - A different picture on each player's disc, so you do not have to rely on colour
 - Sound and vibration, with a button to turn them off

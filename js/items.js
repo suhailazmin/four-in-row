@@ -246,17 +246,31 @@ function paintTheme(el, theme) {
   el.style.setProperty('--on-accent', THEMES[theme].card || '');
 }
 
-// The cat is a separate drawing in the page, so it can move. It has the same size as the room behind it.
+// The cat is a separate drawing in the page, so it can move. In a game on a tall phone it sits on
+// the board, in the page itself. Everywhere else it has the same size as the room behind it.
 const wideScreen = matchMedia('(orientation: landscape)');
+// Wider phones have a bigger board, so they must be taller to have room for the cat.
+const tallPhone = matchMedia([[375, 720], [400, 740], [430, 766], [520, 842]]
+  .map(([width, height]) => `(max-width: ${width}px) and (min-height: ${height}px)`).join());
 function placeCat() {
-  const catEl = document.getElementById('cat');
+  const catEl = document.getElementById('cat'), gameEl = document.getElementById('game');
+  const onBoard = tallPhone.matches && !gameEl.hidden && items.theme === 'classic';
+  // Moved only when needed, because moving it restarts its animations.
+  if (onBoard !== gameEl.contains(catEl)) {
+    if (onBoard) document.getElementById('board').before(catEl); else document.body.prepend(catEl);
+  }
+  if (onBoard) {
+    catEl.setAttribute('viewBox', '-50 -120 100 120');
+    catEl.setAttribute('preserveAspectRatio', 'xMidYMax');
+    document.getElementById('cat-place').removeAttribute('transform');
+    return;
+  }
   catEl.setAttribute('viewBox', wideScreen.matches ? '0 0 1200 700' : '0 0 400 800');
   catEl.setAttribute('preserveAspectRatio', wideScreen.matches ? 'xMidYMid slice' : 'xMidYMax slice');
   document.getElementById('cat-place').setAttribute('transform',
     wideScreen.matches ? 'translate(940 495) scale(.8)' : 'translate(256 784)');
 }
-wideScreen.addEventListener('change', placeCat);
-placeCat();
+for (const screen of [wideScreen, tallPhone]) screen.addEventListener('change', placeCat);
 
 const ROOMS = { day: tallRoom(DAY), night: tallRoom(NIGHT), 'day-wide': wideRoom(DAY), 'night-wide': wideRoom(NIGHT) };
 for (const [name, room] of Object.entries(ROOMS)) document.documentElement.style.setProperty(`--${name}`, room);
@@ -265,6 +279,7 @@ function applyItems() {
   const root = document.documentElement;
   paintTheme(root, items.theme);
   document.getElementById('cat').toggleAttribute('hidden', items.theme !== 'classic');
+  placeCat();
   root.style.colorScheme = THEMES[items.theme].mode || '';
   root.style.setProperty('--red-disc', discPicture(items.discs, 'red'));
   root.style.setProperty('--yellow-disc', discPicture(items.discs, 'yellow'));

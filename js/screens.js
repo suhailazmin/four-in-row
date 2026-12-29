@@ -25,6 +25,7 @@ function show(screen) {
   statsEl.close();
   homeEl.hidden = screen !== 'home';
   gameEl.hidden = screen !== 'game';
+  placeCat();
   if (screen === 'game') {
     lastMove = null;  // do not drop the last disc again
     update();
