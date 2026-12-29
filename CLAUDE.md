@@ -19,7 +19,7 @@ After a change, check by hand:
       the computer still moves, and the win is not counted twice.
 - [ ] Keyboard only: Tab to a column, press Enter or Space. Focus stays on that column
       after the computer replies, unless the column is full or the game is over.
-- [ ] Phone size (about 360px wide): no sideways scrolling.
+- [ ] Phone size (360x640, then held sideways): no scrolling. Check light and dark mode.
 - [ ] Offline: run `python -m http.server`, open http://localhost:8000, stop the server,
       then refresh. The game must still open. (Opening the file directly skips `sw.js`.)
 
@@ -50,7 +50,7 @@ After a change, check by hand:
   lets clicks made during the freeze be ignored. Do not remove it.
 - A new file the game needs must be added to `FILES` in `sw.js`, or it fails offline.
 - Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
-- The `245px` in the `#board` width is the space for everything around the board.
+- The `271px` in the `#board` width is the space for everything around the board.
 
 ## Working with me
 - Explain your plan before big changes, keep changes small, and use simple language.

@@ -13,6 +13,7 @@ to line up four: across, down or diagonally.
 - Separate scores for two-player games and for each computer level
 - Your game, settings and scores are saved in your browser, so you can continue later
 - Can be installed like an app, and works offline
+- Light and dark modes, following your device setting
 - Works with a keyboard and screen readers, and respects the reduced-motion setting
 
 ## Install it on your phone

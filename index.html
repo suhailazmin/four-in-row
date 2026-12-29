@@ -5,16 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Four in a Row</title>
 <meta name="description" content="Play Four in a Row with a friend or against the computer.">
-<meta name="theme-color" content="#eef2fa">
+<meta name="theme-color" content="#eef2fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10172a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  :root { --red: #e5484d; --yellow: #f5c518; --board: #2457c5; --page: #eef2fa; --ink: #18223a; }
+  :root {
+    color-scheme: light dark;
+    --red: #e5484d; --yellow: #f5c518; --board: #2457c5;
+    --page: #eef2fa; --ink: #18223a; --card: #fff; --line: #c3cde4; --accent: #2457c5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #10172a; --ink: #e8edf9; --card: #1c2744; --line: #42517a; --accent: #8fb0ff; }
+  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
-    margin: 0; min-height: 100vh; padding: 16px;
+    margin: 0; min-height: 100svh; padding: 16px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     background: var(--page); color: var(--ink); font-family: system-ui, sans-serif;
   }
@@ -44,63 +52,125 @@
 
   button {
     padding: 10px 22px; border: 1px solid var(--ink); border-radius: 10px;
-    background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--ink); color: var(--page); font: inherit; font-weight: 600; cursor: pointer;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
+  button:not(.column):active { transform: scale(.97); }
 
   #setup { width: min(100%, 360px); display: flex; flex-direction: column; gap: 14px; }
   #setup fieldset { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #setup legend { padding: 0 0 8px; font-weight: 600; }
   #setup fieldset label {
     display: flex; align-items: center; gap: 8px; padding: 14px 12px;
-    border: 2px solid #c3cde4; border-radius: 12px; background: #fff; cursor: pointer;
+    border: 2px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer;
   }
-  #setup fieldset label:has(:checked) { border-color: var(--board); }
-  #setup input { width: 18px; height: 18px; margin: 0; accent-color: var(--board); }
+  #setup fieldset label:has(:checked) { border-color: var(--accent); }
+  #setup input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
   .choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
   .choice select { width: 60%; }
   #setup button { padding: 14px; font-size: 1.1rem; }
-  #continue { background: var(--board); border-color: var(--board); }
+  #continue { background: var(--board); border-color: var(--board); color: #fff; }
   #continue span { display: block; font-size: .85rem; font-weight: 400; }
 
   #top { width: min(100%, 520px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   #top h1 { font-size: 1.15rem; }
-  #status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.15rem; font-weight: 600; }
-  #dot { width: 20px; height: 20px; border-radius: 50%; }
-  #dot.red, .cell.red::before { background: var(--red); }
-  #dot.yellow, .cell.yellow::before { background: var(--yellow); }
+
+  #players { width: min(100%, 520px); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  .player {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    border: 2px solid var(--line); border-radius: 12px; background: var(--card);
+  }
+  .player span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .player.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .player b { margin-left: auto; font-size: 1.3rem; line-height: 1.5rem; }
+  .player i { flex: none; width: 20px; height: 20px; border-radius: 50%; }
+  #draws { text-align: center; font-size: .85rem; }
+  #draws b { display: block; font-size: 1rem; }
+  #status { margin: 0; font-size: 1.2rem; line-height: 1.8rem; font-weight: 600; text-align: center; }
+  #status.over { font-size: 1.5rem; font-weight: 700; }
+
+  /* A coloured disc with a slightly darker ring. */
+  .player i, .cell::before {
+    background-image: radial-gradient(circle closest-side, #0000 66%, #00000024 68% 78%, #0000 80%);
+  }
+  .player.red i, .cell.red::before { background-color: var(--red); }
+  .player.yellow i, .cell.yellow::before { background-color: var(--yellow); }
 
   #board {
-    width: min(100%, 520px, max(260px, (100vh - 245px) * 7 / 6));
+    width: min(100%, 520px, max(260px, (100svh - 271px) * 7 / 6));
     display: grid; grid-template-columns: repeat(7, 1fr);
     padding: 8px; border-radius: 16px; background: var(--board);
+    box-shadow: 0 6px 0 #173b8c; margin-bottom: 6px;
   }
   .column {
     display: flex; flex-direction: column; padding: 0;
     border: 0; border-radius: 10px; background: none; cursor: pointer;
   }
-  .column:focus-visible { outline: 3px solid var(--ink); }
+  .column:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .column:active:enabled:not([aria-disabled="true"]) { background: #ffffff30; }
   .column:disabled, .column[aria-disabled="true"] { cursor: default; }
   @media (hover: hover) { .column:hover:enabled:not([aria-disabled="true"]) { background: #ffffff30; } }
 
   .cell {
     width: 80%; aspect-ratio: 1; margin: 10%;
     border-radius: 50%; background: var(--page); position: relative;
+    box-shadow: inset 0 3px 5px #00000038;
   }
   .cell::before { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+  .cell:not(.red, .yellow)::before { background-image: none; }
+  /* Faint preview of where the disc will land. --turn is the current player's colour. */
+  .column:focus-visible:enabled:not([aria-disabled="true"]) .next::before { background: var(--turn); opacity: .4; }
+  @media (hover: hover) {
+    .column:hover:enabled:not([aria-disabled="true"]) .next::before { background: var(--turn); opacity: .4; }
+  }
   .cell.new::before { animation: drop .35s ease-in; }
-  .cell.win { box-shadow: 0 0 0 4px #fff; }
+  .cell.win { box-shadow: 0 0 0 4px #fff; animation: pulse .5s .35s 3 ease-in-out; }
+  .won .cell:not(.win)::before { opacity: .45; }
+  @keyframes pulse { 50% { transform: scale(1.1); } }
   @keyframes drop { from { transform: translateY(calc(var(--fall) * -125%)); } }
-  @media (prefers-reduced-motion: reduce) { .cell.new::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .cell.new::before, .cell.win { animation: none; } }
 
   select {
     padding: 8px 10px; border: 1px solid #8794b3; border-radius: 10px;
-    background: #fff; color: var(--ink); font: inherit; font-weight: 400;
+    background: var(--card); color: var(--ink); font: inherit; font-weight: 400;
   }
 
   #score { margin: 0; }
   #buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   #home-button, #reset-score { background: none; color: var(--ink); }
   #home-button { padding: 8px 14px; }
+  #reset-score { border-color: transparent; font-weight: 400; text-decoration: underline; }
+
+  /* Phones: draws go under the score cards, so the names fit. */
+  @media (max-width: 450px), (orientation: landscape) and (max-height: 500px) {
+    #players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+    #draws { grid-column: 1 / span 2; grid-row: 2; }
+    #draws b { display: inline; }
+  }
+  @media (max-width: 350px) {
+    .player { padding: 10px 8px; gap: 6px; font-size: .9rem; }
+  }
+
+  /* Phone held sideways: two columns, so nothing needs scrolling. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    section { display: grid; justify-content: center; justify-items: center; align-content: center; gap: 8px 24px; }
+    #home { grid-template-columns: auto minmax(0, 360px); }
+    #home .logo { align-self: end; }
+    #home h1 { align-self: start; font-size: 1.4rem; }
+    #setup { grid-column: 2; grid-row: 1 / span 2; width: 100%; gap: 8px; }
+    #setup legend { padding-bottom: 4px; }
+    #setup fieldset label { padding: 9px 12px; }
+    #setup button { padding: 8px; }
+    #game { grid-template-columns: auto minmax(0, 320px); }
+    #board { grid-column: 1; grid-row: 1 / span 4; width: min(50vw, (100svh - 46px) * 7 / 6); }
+    #top, #players, #status, #buttons { grid-column: 2; }
+    #top h1 { font-size: 1rem; text-align: right; }
+    .player { padding: 6px; gap: 4px; font-size: .8rem; }
+    .player b { font-size: 1.1rem; }
+    .player i { width: 14px; height: 14px; }
+    #buttons { gap: 0; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) { #board { width: 45vw; } }
 </style>
 </head>
 <body>
@@ -144,9 +214,13 @@
       <button id="home-button">Home</button>
       <h1 id="game-name" tabindex="-1"></h1>
     </div>
-    <p id="status" role="status"><span id="dot"></span><span id="message"></span></p>
+    <div id="players" role="group" aria-label="Score">
+      <div class="player red"><i></i><span id="red-name"></span> <b id="red-score"></b></div>
+      <div id="draws">Draws <b id="draw-score"></b></div>
+      <div class="player yellow"><i></i><span id="yellow-name"></span> <b id="yellow-score"></b></div>
+    </div>
+    <p id="status" role="status"></p>
     <div id="board"></div>
-    <p id="score"></p>
     <div id="buttons">
       <button id="restart">New game</button>
       <button id="reset-score">Reset score</button>
@@ -156,13 +230,11 @@
 <script>
   const ROWS = 6, COLS = 7;
   const boardEl = document.getElementById('board');
-  const dotEl = document.getElementById('dot');
-  const messageEl = document.getElementById('message');
+  const statusEl = document.getElementById('status');
   const homeEl = document.getElementById('home');
   const gameEl = document.getElementById('game');
   const setupEl = document.getElementById('setup');
   const choices = setupEl.elements;  // choices.mode, choices.level and choices.first
-  const scoreEl = document.getElementById('score');
 
   // depth: how many moves ahead the computer looks.
   // random: how often it plays a random move instead of thinking.
@@ -453,26 +525,37 @@
   }
 
   function draw() {
-    const isDraw = !winCells && isOver();
-    messageEl.textContent = statusText();
-    const { red, yellow, draw: draws } = currentScore();
-    const [redName, yellowName] = vsComputer() ? ['You', 'Computer'] : ['Red', 'Yellow'];
-    scoreEl.textContent = `Score: ${redName} ${red} · ${yellowName} ${yellow} · Draws ${draws}`;
-    document.getElementById('game-name').textContent = gameName();
-    dotEl.className = player;
-    dotEl.hidden = isDraw;
+    const setText = (id, text) => { document.getElementById(id).textContent = text; };
+    const score = currentScore();
+    setText('status', statusText());
+    setText('red-name', vsComputer() ? 'You' : 'Red');
+    setText('yellow-name', vsComputer() ? 'Computer' : 'Yellow');
+    setText('red-score', score.red);
+    setText('yellow-score', score.yellow);
+    setText('draw-score', score.draw);
+    setText('restart', isOver() ? 'Play again' : 'New game');
+    setText('game-name', gameName());
+    statusEl.classList.toggle('over', isOver());
+    // Highlight whose turn it is, or the winner. Nobody after a draw.
+    for (const color of ['red', 'yellow']) {
+      document.querySelector(`.player.${color}`).classList.toggle('active',
+        player === color && (!isOver() || Boolean(winCells)));
+    }
+    boardEl.classList.toggle('won', Boolean(winCells));
+    boardEl.style.setProperty('--turn', `var(--${player})`);
 
     [...boardEl.children].forEach((column, c) => {
       column.disabled = Boolean(winCells || grid[0][c]);
       // Not "disabled" here, so keyboard players keep their place on the board.
       column.setAttribute('aria-disabled', isComputerTurn());
+      const nextRow = isOver() ? -1 : grid.findLastIndex(row => !row[c]);
       const discs = grid.map(row => row[c]).filter(Boolean).reverse();
       column.setAttribute('aria-label',
         `Column ${c + 1}, ${discs.length ? 'from bottom: ' + discs.join(', ') : 'empty'}`);
       [...column.children].forEach((cell, r) => {
         const isNew = lastMove && lastMove[0] === r && lastMove[1] === c;
         const isWin = winCells && winCells.some(([wr, wc]) => wr === r && wc === c);
-        cell.className = ['cell', grid[r][c], isNew && 'new', isWin && 'win'].filter(Boolean).join(' ');
+        cell.className = ['cell', grid[r][c], isNew && 'new', isWin && 'win', r === nextRow && 'next'].filter(Boolean).join(' ');
         cell.style.setProperty('--fall', r + 1);
       });
     });
