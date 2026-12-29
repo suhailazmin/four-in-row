@@ -1,0 +1,55 @@
+# Four in a Row
+
+## Project overview
+A browser game of Four in a Row on a 6-row, 7-column board. Play with two people on one
+screen, or against the computer at 5 levels. Settings, scores and the current game are
+saved in the browser. Everything is in `index.html`: plain HTML, CSS and JavaScript.
+
+## Run and test
+Open `index.html` in a browser. There is no build step and there are no automated tests.
+After a change, check by hand:
+- [ ] Two players: turns switch; a win shows a white ring on the discs and adds one point.
+- [ ] A full board with no winner says "It's a draw!" and adds one draw.
+- [ ] Computer: try levels 1 and 5. Clicks while it is thinking must not play a move.
+- [ ] "New game" during the computer's turn cancels its move.
+- [ ] First turn: try all three choices. "Take turns" swaps only after a finished game.
+- [ ] Refresh mid-game, on the computer's turn, and after a win. The game returns, the
+      computer still moves, and the win is not counted twice.
+- [ ] Keyboard only: Tab to a column, press Enter or Space. Focus stays on that column
+      after the computer replies, unless the column is full or the game is over.
+- [ ] Phone size (about 360px wide): no sideways scrolling.
+
+## Code structure
+- State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
+- Move: click -> `play` -> `place` (rules, `findWin`) -> score -> `update` -> `save` + `draw`.
+- Computer: `update` -> timer -> `chooseMove` -> second short timer -> `play`.
+- Start: `load` restores settings and scores, replays `moves` with `place`, then `update`.
+- `draw` is the only place that shows game state. Change the state, then call it.
+- `LEVELS` sets how strong each computer level is.
+
+## Rules when editing
+- Keep it a single file, with no libraries or build tools unless I ask.
+- Old saves must still load. Keep `SAVE_KEY`, the saved field names, and the mode, level
+  and first-turn values. Treat new fields as optional and check them in `load`.
+- Keep columns as real buttons with their `aria-label`, and keep `role="status"`.
+- New animations must turn off under `prefers-reduced-motion`.
+- It must still fit and work on a phone screen.
+
+## Gotchas
+- The computer is always yellow, even when it goes first. `isComputerTurn`, `chooseMove`,
+  `statusText` and the names in `draw` all rely on this.
+- After a win, `player` stays as the winner. Scoring and `statusText` depend on it.
+- `load` must use `place`, not `play`, or finished games are scored again on each refresh.
+- `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.
+- On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.
+- `chooseMove` freezes the page for up to about 1 second. The second timer in `update`
+  lets clicks made during the freeze be ignored. Do not remove it.
+- Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
+- The `290px` in the `#board` width leaves room for everything around the board. Update it
+  if you add or remove controls.
+
+## Working with me
+- Explain your plan before big changes, and keep changes small.
+- Explain things in simple language.
+- Do not commit or push unless I ask. Pushing to `main` updates the live site:
+  https://suhailazmin.github.io/four-in-row/
