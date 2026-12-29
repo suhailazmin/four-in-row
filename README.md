@@ -1,0 +1,46 @@
+# Four in a Row
+
+A Four in a Row game for phones and computers. Drop discs into the board and be the first
+to line up four: across, down or diagonally.
+
+**[Play it here](https://suhailazmin.github.io/four-in-row/)**
+
+## Features
+
+- Two players on one screen, or one player against the computer
+- Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
+- Choose who goes first, or take turns
+- Separate scores for two-player games and for each computer level
+- Your game, settings and scores are saved in your browser, so you can continue later
+- Can be installed like an app, and works offline
+- Works with a keyboard and screen readers, and respects the reduced-motion setting
+
+## Install it on your phone
+
+Open the [game](https://suhailazmin.github.io/four-in-row/), then:
+
+- **Android (Chrome):** open the menu and choose "Install app" or "Add to Home screen".
+- **iPhone (Safari):** tap Share, then "Add to Home Screen".
+
+## Run it on your computer
+
+Download the project and open `index.html` in a browser. There is nothing to install or build.
+
+Offline mode needs a web server. If you have Python, run this in the project folder and open
+http://localhost:8000:
+
+```
+python -m http.server
+```
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | The whole game: page, styles, rules and computer player |
+| `manifest.webmanifest` | App name, colours and icons, used when installing |
+| `sw.js` | Keeps a copy of the game so it works offline |
+| `icons/` | App icons |
+| `CLAUDE.md` | Notes and rules for editing the project with Claude Code |
+
+It is made with plain HTML, CSS and JavaScript, with no libraries.
