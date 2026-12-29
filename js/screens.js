@@ -30,7 +30,11 @@ function show(screen) {
     choices.mode.value = settings.mode;
     choices.level.value = settings.level;
     choices.first.value = settings.first;
-    document.getElementById('continue').hidden = moves.length === 0 || isOver();
+    // With a game to continue, "Play" becomes a quieter "New game". Its look is in style.css.
+    const canContinue = moves.length > 0 && !isOver();
+    document.getElementById('continue').hidden = !canContinue;
+    document.getElementById('start-label').textContent = canContinue ? 'New game' : 'Play';
+    document.querySelector('#start use').setAttribute('href', canContinue ? '#i-again' : '#i-play');
     document.getElementById('continue-info').textContent = gameName();
     for (const color in names) document.getElementById(`name-${color}`).value = names[color];
     drawChoices();

@@ -180,6 +180,28 @@ test('a finished game cannot be continued', async () => {
   assert.equal((await page.state()).canContinue, false);
 });
 
+test('"Play" becomes a quieter "New game" when there is a game to continue', async () => {
+  const start = () => page.run(`(() => {
+    const button = document.getElementById('start');
+    const color = getComputedStyle(button).backgroundColor;
+    return [button.innerText.trim(), button.querySelector('use').getAttribute('href'),
+      color === getComputedStyle(document.querySelector('.tabs label:has(:checked)')).backgroundColor ? 'bold' : 'quiet'].join(' ');
+  })()`);
+  const goHome = async columns => {
+    await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', columns);
+    await page.click('#home-button');
+    await page.until('!homeEl.hidden');
+  };
+  await goHome([3]);
+  assert.equal(await start(), 'New game #i-again quiet');
+  await page.reload();
+  assert.equal(await start(), 'New game #i-again quiet', 'also after a refresh');
+  for (const columns of [[], [0, 1, 0, 1, 0, 1, 0]]) {
+    await goHome(columns);
+    assert.equal(await start(), 'Play #i-play bold');
+  }
+});
+
 for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and names are not cut off${font && ', in a wide font'}`, async () => {
   await page.run(`document.body.style.fontFamily = '${font}'`);
   await page.run('for (const key in scores) scores[key] = { red: 88, yellow: 88, draw: 88 }');

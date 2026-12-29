@@ -41,6 +41,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 ## Gotchas
 - The computer is always yellow, even when it goes first. Many functions rely on this.
 - Read `settings` for the current game, not `choices`, which are not used until "Play".
+- With a saved game, "Play" (`#start`) is shown as "New game", in a quieter look.
 - 'red' and 'yellow' are only code names. Show people `playerName(color)`.
 - In every disc set the two pictures must differ in shape, not only in colour.
 - After a win, `player` stays as the winner. Scoring and `statusText` depend on it.

@@ -142,6 +142,7 @@ button:not(.column):active { transform: scale(.97); }
 .names input::placeholder { color: inherit; opacity: .75; }
 #start, .main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 #start { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; font-size: 1.15rem; font-weight: 700; }
+#continue:not([hidden]) ~ .box #start { background: var(--card); border-color: var(--ink); color: var(--ink); }
 #more { width: min(100%, 400px); display: flex; gap: 12px; }
 #more button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; }
 
