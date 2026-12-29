@@ -47,7 +47,6 @@ function show(screen) {
 function drawChoices() {
   const computer = choices.mode.value === 'computer';
   document.getElementById('level-choice').hidden = !computer;
-  document.getElementById('level-name').textContent = levelName(choices.level.value);
   document.getElementById('first-red').textContent = computer ? 'You' : playerName('red');
   document.getElementById('first-yellow').textContent = computer ? 'Computer' : playerName('yellow');
   document.getElementById('name-choice').hidden = computer;

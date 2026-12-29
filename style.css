@@ -62,7 +62,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 h1 { margin: 0; font-size: 1.8rem; outline: none; }
 .tagline { margin: 0; font: 600 .8rem var(--title); letter-spacing: .16em; text-transform: uppercase; }
 #home .tagline { margin-top: -10px; }
-@media (max-height: 640px) { #home .tagline { display: none; } }
+@media (max-height: 680px) { #home .tagline { display: none; } }
 section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .icon { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hidden-text, .box .hidden-text { position: absolute; width: 1px; padding: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -99,8 +99,9 @@ button:not(.column):active { transform: scale(.97); }
 
 /* Home. The logo wears the chosen discs and theme. */
 #home .logo {
-  width: clamp(52px, 22svh - 60px, 132px); padding: clamp(8px, 3.4svh - 8px, 20px); gap: clamp(4px, 1.4svh - 3px, 10px);
-  border-radius: clamp(14px, 4svh, 32px); background: var(--board); box-shadow: 0 5px 0 var(--edge);
+  --size: clamp(52px, 36svh - 177px, 132px);  /* small on short screens, so everything fits */
+  width: var(--size); padding: calc(var(--size) * .15); gap: calc(var(--size) * .075);
+  border-radius: calc(var(--size) * .24); background: var(--board); box-shadow: 0 5px 0 var(--edge);
 }
 #home .logo span { background: var(--red-disc); }
 #home .logo span:nth-child(2), #home .logo span:nth-child(3) { background: var(--yellow-disc); }
@@ -118,7 +119,6 @@ button:not(.column):active { transform: scale(.97); }
 }
 .box fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .box legend { width: 100%; padding: 0 2px 6px; font-size: .9rem; font-weight: 600; }
-.box legend b { float: right; }
 .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
 .tabs label {
   position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 4px; cursor: pointer;
@@ -128,6 +128,9 @@ button:not(.column):active { transform: scale(.97); }
 .tabs input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .tabs label:has(:checked) { background: var(--accent); color: var(--on-accent); }
 .tabs label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
+/* The level names do not fit in one row: three, then two. */
+#level-choice .tabs { flex-wrap: wrap; }
+#level-choice label { flex: 1 1 28%; min-width: max-content; }
 #first-red, #first-yellow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .names { display: flex; gap: 8px; flex: 1; min-width: 0; }
 .names label {
@@ -311,7 +314,7 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 @media (orientation: landscape) and (max-height: 500px) {
   section { display: grid; justify-content: center; justify-items: center; align-content: center; gap: 8px 24px; }
   #home { grid-template-columns: auto minmax(0, 380px); }
-  #home .logo { width: 76px; align-self: end; }
+  #home .logo { --size: 76px; align-self: end; }
   #home h1 { font-size: 1.1rem; line-height: 1.8rem; }
   #more { align-self: start; width: 100%; flex-direction: column; gap: 6px; }
   #more button { padding: 6px 12px; }
@@ -320,7 +323,6 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   .box { gap: 7px; padding: 9px; }
   .box fieldset { display: flex; align-items: center; gap: 8px; }
   .box legend { float: left; width: 84px; padding: 0; font-size: .75rem; }
-  .box legend b { float: none; display: block; }
   .box .tabs { flex: 1; min-width: 0; }
   .tabs label { min-height: 32px; padding: 2px; font-size: .7rem; gap: 5px; }
   .names label { min-height: 40px; }
@@ -339,4 +341,5 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   #buttons button { flex-direction: column; gap: 1px; font-size: .75rem; }
   #hints-left { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 17px; padding: 0 4px; font-size: .7rem; line-height: 17px; }
 }
+@media (orientation: landscape) and (max-height: 340px) { #level-choice label { min-height: 28px; } }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) { #board { width: 42vw; } }

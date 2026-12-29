@@ -174,6 +174,22 @@ test('refresh stays in the game, and Back goes home', async () => {
   await page.until('homeEl.hidden');
 });
 
+test('every level can be chosen by its name', async () => {
+  await page.board(VS_EXPERT, 'red', []);
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  for (let level = 1; level <= 5; level++) {
+    await page.click(`#level-choice label:nth-child(${level})`);
+    const { chosen, shown, name } = await page.run(`({
+      chosen: choices.level.value,
+      shown: document.querySelector('#level-choice label:has(:checked)').innerText.trim(),
+      name: levelName(${level}),
+    })`);
+    assert.equal(chosen, String(level));
+    assert.equal(shown, name, 'the same name as in the game and in Stats');
+  }
+});
+
 test('a finished game cannot be continued', async () => {
   await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
   await page.click('#home-button');
@@ -244,7 +260,7 @@ test('"Play" becomes a quieter "New game" when there is a game to continue', asy
 for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and names are not cut off${font && ', in a wide font'}`, async () => {
   await page.run(`document.body.style.fontFamily = '${font}'`);
   await page.run('for (const key in scores) scores[key] = { red: 88, yellow: 88, draw: 88 }');
-  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [460, 800],
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [375, 667], [390, 685], [460, 800],
     [568, 320], [640, 360], [844, 390], [900, 700], [1280, 720]]) {
     await page.size(width, height);
     for (const screen of ['home', 'game']) {
@@ -253,7 +269,8 @@ for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and
       const { wide, tall, cut } = await page.run(`({
         wide: document.documentElement.scrollWidth - innerWidth,
         tall: document.documentElement.scrollHeight - innerHeight,
-        cut: [...document.querySelectorAll('.player span, .tabs span, #buttons span')].some(text => text.scrollWidth > text.clientWidth || text.scrollWidth > text.parentElement.clientWidth),
+        cut: [...document.querySelectorAll('.player span, .tabs span, #buttons span')].some(text => text.scrollWidth > text.clientWidth || text.scrollWidth > text.parentElement.clientWidth)
+          || [...document.querySelectorAll('.tabs')].some(tabs => tabs.scrollWidth > tabs.clientWidth),
       })`);
       assert.ok(wide <= 0, `${screen} ${width}x${height} is ${wide}px too wide`);
       assert.ok(tall <= 0, `${screen} ${width}x${height} is ${tall}px too tall`);
