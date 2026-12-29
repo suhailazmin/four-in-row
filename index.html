@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Four in a Row</title>
+<meta name="description" content="Play Four in a Row with a friend or against the computer.">
+<meta name="theme-color" content="#eef2fa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root { --red: #e5484d; --yellow: #f5c518; --board: #2457c5; --page: #eef2fa; --ink: #18223a; }
   * { box-sizing: border-box; }
@@ -391,6 +396,11 @@
     draw();
   });
   load();
+
+  // Makes the game work offline. Skipped when the file is opened directly from a folder.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* The game still works online. */ });
+  }
 </script>
 </body>
 </html>

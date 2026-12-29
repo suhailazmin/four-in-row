@@ -3,7 +3,8 @@
 ## Project overview
 A browser game of Four in a Row on a 6-row, 7-column board. Play with two people on one
 screen, or against the computer at 5 levels. Settings, scores and the current game are
-saved in the browser. Everything is in `index.html`: plain HTML, CSS and JavaScript.
+saved in the browser. The game is all in `index.html`: plain HTML, CSS and JavaScript.
+`manifest.webmanifest`, `sw.js` and `icons/` make it installable and able to work offline.
 
 ## Run and test
 Open `index.html` in a browser. There is no build step and there are no automated tests.
@@ -18,6 +19,8 @@ After a change, check by hand:
 - [ ] Keyboard only: Tab to a column, press Enter or Space. Focus stays on that column
       after the computer replies, unless the column is full or the game is over.
 - [ ] Phone size (about 360px wide): no sideways scrolling.
+- [ ] Offline: run `python -m http.server`, open http://localhost:8000, stop the server,
+      then refresh. The game must still open. (Opening the file directly skips `sw.js`.)
 
 ## Code structure
 - State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
@@ -28,7 +31,7 @@ After a change, check by hand:
 - `LEVELS` sets how strong each computer level is.
 
 ## Rules when editing
-- Keep it a single file, with no libraries or build tools unless I ask.
+- Keep the game itself in `index.html`, with no libraries or build tools unless I ask.
 - Old saves must still load. Keep `SAVE_KEY`, the saved field names, and the mode, level
   and first-turn values. Treat new fields as optional and check them in `load`.
 - Keep columns as real buttons with their `aria-label`, and keep `role="status"`.
@@ -44,6 +47,7 @@ After a change, check by hand:
 - On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.
 - `chooseMove` freezes the page for up to about 1 second. The second timer in `update`
   lets clicks made during the freeze be ignored. Do not remove it.
+- A new file the game needs must be added to `FILES` in `sw.js`, or it fails offline.
 - Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
 - The `290px` in the `#board` width leaves room for everything around the board. Update it
   if you add or remove controls.
