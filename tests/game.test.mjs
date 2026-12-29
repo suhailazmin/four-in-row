@@ -16,7 +16,7 @@ test('turns switch, and a win is scored once, even after a refresh', async () =>
   await page.drop(...RED_WINS.slice(1));
   await page.reload();
   const state = await page.state();
-  assert.equal(state.status, 'Red wins!');
+  assert.equal(state.status, 'Orange wins!');
   assert.equal(state.winning, 4);
   assert.equal(state.score, '1-0-0');
   assert.equal(state.button, 'Play again');
@@ -32,7 +32,7 @@ test('every direction can win', async () => {
     await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', columns);
     const state = await page.state();
     assert.equal(state.moves, columns.length, name);
-    assert.equal(state.status, 'Red wins!', name);
+    assert.equal(state.status, 'Orange wins!', name);
   }
 });
 
@@ -163,7 +163,7 @@ test('damaged saves start a new game', async () => {
     await page.reload();
     const state = await page.state();
     assert.equal(state.moves, 0, save);
-    assert.equal(state.status, "Red's turn", save);
+    assert.equal(state.status, "Orange's turn", save);
     assert.equal(state.score, '0-0-0', save);
     assert.equal(await page.run('Object.values(stats).every(level => Object.values(level).every(n => n === 0))'), true, save);
   }

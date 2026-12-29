@@ -17,15 +17,15 @@ GitHub runs them on every push too, but the live site updates even if they fail.
 
 ## Code structure
 - `index.html` is the page and `style.css` the looks. The code is in `js/`: `game.js` (rules,
-  scores, saving), `computer.js`, `items.js` (discs, themes), `sound.js`,
-  `stats.js`, `screens.js`.
+  scores, saving), `computer.js`, `items.js` (looks), `sound.js`, `stats.js`, `screens.js`.
 - State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
 - Move: click -> `play` -> `place` (rules, `findWin`) -> score -> `update` -> `save` + `draw`.
 - Computer: `update` -> timer -> `think` -> `chooseMove` in `js/worker.js` -> `play`. Hints too.
 - Start: `load` restores `settings` and scores and replays `moves` with `place`, then `show`.
 - Screens: `show` switches `#home` and `#game`; `history.state` remembers which one is open.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
-- Items: `DISCS` and `THEMES` hold all looks. `openItems` shows them, `applyItems` uses them.
+- Items: `DISCS` and `THEMES` hold all looks, `applyItems` uses them. Classic, the main look, has
+  its colours in `style.css` and its drawings in `ROOMS`.
 
 ## Rules when editing
 - No libraries or build tools unless I ask. Put new code in the file it belongs to.
@@ -50,7 +50,7 @@ GitHub runs them on every push too, but the live site updates even if they fail.
   Keep its two short timers. Stop a move with `stopThinking`, not only `clearTimeout`.
 - A new file the game needs must be added to `FILES` in `sw.js`, or it fails offline.
 - Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
-- The `271px` in the `#board` width is the space for everything around the board.
+- The `294px` in the `#board` width is the space for everything around the board.
 
 ## Working with me
 - Explain your plan before big changes, keep changes small, and use simple language.

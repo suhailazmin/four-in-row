@@ -16,8 +16,8 @@ const spin = (count, drawing) => Array.from({ length: count }, (_, i) =>
   `<g transform="rotate(${i * 360 / count} 50 50)">${drawing}</g>`).join('');
 
 const DISCS = {
-  classic: { name: 'Classic', red: ['Red', fill('#e5484d') + shape('M50 20 80 50 50 80 20 50Z', '#0006')],
-    yellow: ['Yellow', fill('#f5c518') + '<circle cx="50" cy="50" r="25" fill="none" stroke="#0006" stroke-width="10"/>'] },
+  classic: { name: 'Classic', red: ['Orange', fill('#f97316') + shape('M50 14Q54 46 86 50 54 54 50 86 46 54 14 50 46 46 50 14Z', '#172554')],
+    yellow: ['Yellow', fill('#facc15') + '<circle cx="50" cy="50" r="25" fill="none" stroke="#172554" stroke-width="9"/>'] },
   space: { name: 'Sun & Moon',
     red: ['Sun', fill('#f28a1c') + spin(12, shape('M43 24 50 5 57 24Z', '#ffd84d')) + dot(50, 50, 25, '#ffe88a')],
     yellow: ['Moon', fill('#2c3566') + shape('M62 16A35 35 0 1 0 82 66A30 30 0 0 1 62 16Z', '#e8ecff')
@@ -88,7 +88,8 @@ const DISCS = {
     yellow: ['Leaf', fill('#e6f3c4') + shape('M82 16Q86 74 40 78 18 78 20 56 26 18 82 16Z', '#3f8f2f') + line('M16 86 66 32M42 58V42M42 58H58', '#e6f3c4', 4)] },
 };
 
-// Colours and background drawing of each theme. Classic uses the colours in the CSS.
+// Colours and background drawing of each theme. Classic uses the colours in the CSS,
+// which also picks one of its four room drawings: see applyItems.
 const scene = drawing => picture(drawing, 400, 800, 'xMidYMax');
 const fade = (...colors) => `<linearGradient id="g" x2="0" y2="1">${colors.map((color, i) =>
   `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join('')}</linearGradient>
@@ -99,6 +100,59 @@ const scatter = (places, drawing) => places.map(([x, y, size]) =>
 const SPOTS = [[30, 60, 1], [95, 180, .6], [350, 95, .8], [300, 30, .5], [180, 40, .7], [20, 300, .7], [385, 260, 1],
   [60, 430, .5], [340, 420, .7], [200, 210, .5], [15, 560, .9], [385, 590, .6], [130, 520, .6], [260, 560, .8], [250, 330, .5]];
 
+// The Classic room: flat shapes in a mid-century style, by day and by night.
+const DAY = { wall: '#f8fafc', panel: '#e3eafb', dark: '#172554', blue: '#2563eb', orange: '#f97316', yellow: '#facc15',
+  pale: '#fff', grey: '#64748b', floor: '#fbd65a', sky: '#fdba74', low: '#f97316', sun: '#facc15', hill: '#2563eb', near: '#172554', glow: .45 };
+const NIGHT = { wall: '#0f172a', panel: '#17233f', dark: '#3b5590', blue: '#2563eb', orange: '#f97316', yellow: '#facc15',
+  pale: '#f8fafc', grey: '#64748b', floor: '#1e293b', sky: '#172554', low: '#1e3a8a', sun: '#f8fafc', hill: '#2563eb', near: '#0f172a', glow: .35 };
+const box = (x, y, width, height, color, round = 0) =>
+  `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${round}" fill="${color}"/>`;
+const at = (x, y, size, drawing) => scatter([[x, y, size]], drawing);
+// Printed-paper grain: a tile of small dots, used as a colour for the shaded side of things.
+const GRAIN = `<pattern id="n" width="40" height="40" patternUnits="userSpaceOnUse">${Array.from({ length: 70 }, (_, i) =>
+  dot(i * 23.7 % 40, i * i * 7.3 % 40, .5 + i % 3 * .15, '#0f172a')).join('')}</pattern>`;
+const grain = (path, opacity = .3) => `<path d="${path}" fill="url(#n)" opacity="${opacity}"/>`;
+
+const lamp = c => line('M0-900V0', c.dark, 2.5) + `<linearGradient id="l" x2="0" y2="1"><stop stop-color="${c.yellow}" stop-opacity="${c.glow}"/><stop offset="1" stop-color="${c.yellow}" stop-opacity="0"/></linearGradient>`
+  + shape('M-52 40H52L92 190H-92Z', 'url(#l)') + dot(0, 40, 15, c.yellow)
+  + shape('M-7-6H7L12 12Q44 18 54 40H-54Q-44 18-12 12Z', c.dark);
+const clock = c => Array.from({ length: 12 }, (_, i) => `<g transform="rotate(${i * 30})">`
+  + line('M0-20V-44', c.dark, 2.5) + dot(0, i % 2 ? -38 : -48, i % 2 ? 3.5 : 5, i % 2 ? c.yellow : c.orange) + '</g>').join('')
+  + dot(0, 0, 21, c.blue) + dot(0, 0, 15, c.pale) + line('M0-10V0L7 4', '#172554', 2.5);
+const windows = c => box(-8, -8, 206, 286, c.dark) + box(0, 0, 190, 270, c.sky) + box(0, 120, 190, 150, c.low) + dot(120, 130, 42, c.sun)
+  + shape('M0 190Q50 140 105 185T190 170V270H0Z', c.hill) + grain('M0 190Q50 140 105 185T190 170V270H0Z')
+  + shape('M0 235Q60 205 110 232T190 222V270H0Z', c.near)
+  + line('M95 0V270M0 90H190M0 180H190', c.dark, 7) + box(-18, 274, 226, 12, c.orange);
+const shelf = c => box(0, 0, 16, 74, c.blue) + box(18, 10, 13, 64, c.grey) + box(33, 4, 18, 70, c.orange) + box(53, 14, 12, 60, c.blue)
+  + `<g transform="rotate(-14 84 74)">${box(74, 6, 15, 68, c.yellow)}</g>` + grain('M0 0H16V74H0ZM33 4H51V74H33Z')
+  + shape('M112 74Q100 44 120 40T128 74Z', c.orange) + box(-12, 74, 164, 9, c.dark);
+const poster = c => box(0, 0, 96, 122, c.dark) + box(7, 7, 82, 108, c.pale) + shape('M7 61A41 41 0 0 1 89 61Z', c.orange)
+  + shape('M7 61A41 41 0 0 0 89 61Z', c.blue) + dot(48, 61, 17, c.yellow) + grain('M48 7H89V115H48Z', .2);
+const plant = c => line('M0-50V-150M0-80Q-20-100-34-108M0-70Q22-92 36-98', c.dark, 4)
+  + shape('M0-128Q-24-168 0-206 24-168 0-128ZM-14-94Q-58-92-72-136-26-136-14-94ZM14-84Q58-82 74-126 26-126 14-84Z', c.blue)
+  + grain('M0-128V-206Q24-168 0-128ZM14-84Q58-82 74-126Z') + shape('M-30-60H30L20 0H-20Z', c.orange) + grain('M4-60H30L20 0H4Z', .4);
+const sideboard = c => line('M24-44 12 0M176-44 188 0', c.dark, 7) + box(0, -150, 200, 108, c.orange, 5) + box(8, -142, 90, 92, c.yellow)
+  + box(102, -142, 90, 42, c.pale) + box(102, -94, 90, 44, c.blue) + dot(88, -96, 4, c.dark) + dot(147, -121, 4, c.dark) + dot(147, -72, 4, c.pale)
+  + grain('M60-142H98V-50H60ZM150-94H192V-50H150ZM150-142H192V-100H150Z');
+const cat = c => line('M30-8Q62-6 54-40', c.dark, 9) + shape('M-28 0Q-34-62-6-76H6Q34-62 28 0Z', c.dark)
+  + shape('M-24-118-10-106H10L24-118V-88Q18-66 0-66T-24-88Z', c.dark) + dot(-10, -92, 4.5, c.yellow) + dot(10, -92, 4.5, c.yellow)
+  + shape('M-4-84H4L0-79Z', c.orange) + shape('M-13-66H13L0-52Z', c.orange);
+const chair = c => line('M-34-40-50 0M34-40 50 0', c.dark, 6) + shape('M-56-150Q0-196 56-150L46-60H-46Z', c.blue)
+  + grain('M6-172Q34-168 56-150L46-60H6Z') + shape('M-66-88Q-66-104-50-100V-62H50V-100Q66-104 66-88L58-34H-58Z', c.dark) + box(-46, -76, 92, 18, c.orange, 8);
+const shadow = c => shape('M-40 0H40L120 60H20Z', '#0f172a22');
+
+// Tall for phones: lamps from the top, furniture on the bottom. Wide: furniture on both sides of the game.
+const tallRoom = c => picture(at(44, 128, .8, lamp(c)) + at(356, 74, .8, lamp(c)), 400, 800, 'xMidYMin') + ', '
+  + picture(`<defs>${GRAIN}</defs>` + box(0, 0, 400, 800, c.wall) + shape('M0 470A200 200 0 0 1 400 470V740H0Z', c.panel)
+    + box(0, 740, 400, 60, c.floor) + box(0, 735, 400, 6, c.dark) + at(40, 780, .8, shadow(c)) + at(330, 784, .8, shadow(c))
+    + at(16, 782, .95, sideboard(c)) + at(256, 784, 1, cat(c)) + at(338, 784, .9, plant(c)), 400, 800, 'xMidYMax');
+const wideRoom = c => picture(`<defs>${GRAIN}</defs>` + box(0, 0, 1200, 700, c.wall) + shape('M250 610V350A350 350 0 0 1 950 350V610Z', c.panel)
+  + box(0, 610, 1200, 90, c.floor) + box(0, 603, 1200, 8, c.dark) + at(120, 90, 1, windows(c)) + at(912, 250, 1, shelf(c)) + at(1058, 112, .9, poster(c))
+  + at(980, 120, 1, clock(c)) + at(350, 40, .9, lamp(c)) + at(850, 30, .9, lamp(c))
+  + scatter([[90, 640, 1], [260, 640, 1], [920, 640, 1], [1115, 640, 1]], shadow(c))
+  + at(90, 644, 1, plant(c)) + at(236, 646, 1.15, chair(c)) + at(874, 644, 1, sideboard(c)) + at(940, 495, .8, cat(c)) + at(1118, 648, 1, plant(c)),
+  1200, 700);
+
 const THEMES = {
   classic: { name: 'Classic' },
   ocean: { name: 'Ocean', mode: 'dark', page: '#0a4668', ink: '#f0faff', card: '#0b3f5e', line: '#4b9cc0', accent: '#7fe3ff',
@@ -108,10 +162,11 @@ const THEMES = {
       + shape('M0 740Q100 700 200 740T400 740V800H0Z', '#0b3a4f')) },
   forest: { name: 'Forest', mode: 'dark', page: '#1f3d2b', ink: '#f3f8ee', card: '#22452f', line: '#5d8a6c', accent: '#b7e08a',
     board: '#7a5230', edge: '#4c3019', hole: '#16281c',
-    scene: scene(fade('#2c5a4a', '#1f3d2b', '#132a1c')
-      + scatter([[40, 640, 1.5], [130, 660, 1.2], [230, 650, 1.6], [350, 640, 1.4]], shape('M0-150 45 0H-45ZM0-90 55 70H-55Z', '#28533b'))
-      + scatter([[0, 720, 1.3], [90, 730, 1], [190, 740, 1.2], [290, 730, 1], [390, 720, 1.4]], shape('M0-150 45 0H-45ZM0-90 55 80H-55Z', '#183626'))
-      + shape('M0 745H400V800H0Z', '#183626')) },
+    scene: scene(fade('#1a3529', '#28533f', '#437a60')
+      + shape('M0 690Q100 650 200 685T400 665V800H0Z', '#265039')
+      + scatter([[30, 670, .7], [95, 655, .55], [165, 665, .75], [240, 675, .55], [305, 665, .7], [370, 655, .6]], shape('M0-150 26-95H12L40-45H18L52 10H8V45H-8V10H-52L-18-45H-40L-12-95H-26Z', '#265039'))
+      + scatter([[5, 745, 1], [85, 755, .7], [320, 755, .75], [392, 745, 1.05]], shape('M0-150 26-95H12L40-45H18L52 10H8V45H-8V10H-52L-18-45H-40L-12-95H-26Z', '#0f2418'))
+      + shape('M0 760Q100 735 200 762T400 750V800H0Z', '#0f2418')) },
   sunset: { name: 'Sunset', mode: 'dark', page: '#6b2a5c', ink: '#fff4e8', card: '#4a1f4f', line: '#b5688f', accent: '#ffc27a',
     board: '#a83a4e', edge: '#6e2035', hole: '#3a173f',
     scene: scene(fade('#3c1f5c', '#7a2c60', '#b5473f') + dot(200, 660, 90, '#f08a4b')
@@ -166,7 +221,8 @@ const THEMES = {
   volcano: { name: 'Volcano', mode: 'dark', page: '#2a0f12', ink: '#fff0e6', card: '#3b1619', line: '#8a3f35', accent: '#ff9a4a',
     board: '#8c2a1c', edge: '#571509', hole: '#1c090b',
     scene: scene(fade('#2a0f12', '#45161a', '#2a0f12') + scatter(SPOTS, dot(0, 0, 3, '#ff8a3c') + dot(30, 30, 2, '#ffc14d'))
-      + shape('M-20 800 150 560H250L420 800Z', '#160709') + shape('M150 560H250L262 578 244 640 230 590 212 700 196 600 178 660 166 580 138 577Z', '#ff6a21')
+      + shape('M-20 800 150 560H250L420 800Z', '#160709') + line('M165 562Q150 640 95 780M200 564Q210 660 190 780M235 562Q245 650 300 780', '#ff6a21', 13)
+      + shape('M142 572Q150 552 200 552T258 572Q200 586 142 572Z', '#ffb03a')
       + shape('M0 770Q100 745 200 772T400 765V800H0Z', '#ff6a21')) },
   blossom: { name: 'Blossom', mode: 'light', page: '#fdeef3', ink: '#4a1d35', card: '#fffafc', line: '#e5b3c8', accent: '#a83a6b',
     board: '#8f4a6b', edge: '#64304a', hole: '#fff6f9',
@@ -188,7 +244,12 @@ function paintTheme(el, theme) {
     if (THEMES[theme][name]) el.style.setProperty(`--${name}`, THEMES[theme][name]);
     else el.style.removeProperty(`--${name}`);
   }
+  // Text on the accent colour. Classic has its own in the CSS.
+  el.style.setProperty('--on-accent', THEMES[theme].card || '');
 }
+
+const ROOMS = { day: tallRoom(DAY), night: tallRoom(NIGHT), 'day-wide': wideRoom(DAY), 'night-wide': wideRoom(NIGHT) };
+for (const [name, room] of Object.entries(ROOMS)) document.documentElement.style.setProperty(`--${name}`, room);
 
 function applyItems() {
   const root = document.documentElement;

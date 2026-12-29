@@ -1,17 +1,26 @@
 /* Looks for every screen. Theme colours are in js/items.js. */
 
-:root { color-scheme: light dark; --red: #e5484d; --yellow: #f5c518; --brand: #2457c5; }
+:root {
+  color-scheme: light dark; --red: #f97316; --yellow: #facc15; --brand: #172554;
+  --title: Futura, "Avenir Next", "Century Gothic", system-ui, sans-serif;
+}
 /* The Classic theme. Other themes replace these colours: see THEMES in the script. */
 :root, .classic-colors {
-  --page: #eef2fa; --ink: #18223a; --card: #fff; --line: #c3cde4; --accent: #2457c5;
-  --board: #2457c5; --edge: #173b8c; --hole: #eef2fa; --scene: none;
+  --page: #f8fafc; --ink: #0f172a; --card: #fff; --line: #94a3b8; --accent: #2563eb; --on-accent: #fff;
+  --board: #172554; --edge: #0b1436; --hole: #f8fafc; --scene: var(--day);
 }
+@media (orientation: landscape) { :root, .classic-colors { --scene: var(--day-wide); } }
 @media (prefers-color-scheme: dark) {
   :root, .classic-colors {
-    --page: #10172a; --ink: #e8edf9; --card: #1c2744; --line: #42517a; --accent: #8fb0ff; --hole: #10172a;
+    --page: #0f172a; --ink: #f8fafc; --card: #1e293b; --line: #64748b;
+    --board: #2563eb; --edge: #1e3a8a; --hole: #0f172a; --scene: var(--night);
   }
 }
+@media (prefers-color-scheme: dark) and (orientation: landscape) { :root, .classic-colors { --scene: var(--night-wide); } }
 * { box-sizing: border-box; }
+:root { --flat: 0 4px 0 color-mix(in srgb, var(--line) 65%, transparent); }
+/* A soft edge, so cards stand out on every background. */
+.box, #more button, #top button, #game-name, #players, #buttons { border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
 [hidden] { display: none !important; }
 body {
   margin: 0; min-height: 100svh; padding: 16px;
@@ -20,7 +29,12 @@ body {
 }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scene); }
 h1 { margin: 0; font-size: 1.8rem; outline: none; }
+.tagline { margin: 0; font: 600 .8rem var(--title); letter-spacing: .16em; text-transform: uppercase; }
+#home .tagline { margin-top: -10px; }
+@media (max-height: 640px) { #home .tagline { display: none; } }
 section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.icon { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.box .hidden-text { position: absolute; width: 1px; padding: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .logo {
   width: 104px; padding: 16px; border-radius: 24px; background: var(--brand);
@@ -30,11 +44,12 @@ section { width: 100%; display: flex; flex-direction: column; align-items: cente
 .logo span:nth-child(2), .logo span:nth-child(3) { background: var(--yellow); }
 
 #splash {
-  position: fixed; inset: 0; z-index: 1; background: var(--brand); color: #fff;
+  position: fixed; inset: 0; z-index: 1; color: #fff;
+  background: repeating-conic-gradient(at 50% 44%, var(--brand) 0 10deg, #1d2f6b 10deg 20deg);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  font-size: 1.8rem; font-weight: 700; animation: fade .3s 1.1s forwards;
+  font: 700 1.9rem var(--title); animation: fade .3s 1.1s forwards;
 }
-#splash .logo { width: 152px; }
+#splash .logo { width: 152px; border: 5px solid #f8fafc; }
 #splash .logo span { animation: splash-drop .35s ease-in backwards; }
 #splash .logo span:nth-child(4) { animation-delay: .12s; }
 #splash .logo span:nth-child(1) { animation-delay: .24s; }
@@ -48,46 +63,70 @@ button {
   background: var(--ink); color: var(--page); font: inherit; font-weight: 600; cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-button:not(.column):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:not(.column):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 button:not(.column):active { transform: scale(.97); }
 
-#setup { width: min(100%, 360px); display: flex; flex-direction: column; gap: 14px; }
-#setup fieldset { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#setup legend { padding: 0 0 8px; font-weight: 600; }
-#setup fieldset label {
-  display: flex; align-items: center; gap: 8px; padding: 14px 12px;
-  border: 2px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer;
+/* Home. The logo wears the chosen discs and theme. */
+#home .logo {
+  width: clamp(52px, 22svh - 60px, 132px); padding: clamp(8px, 3.4svh - 8px, 20px); gap: clamp(4px, 1.4svh - 3px, 10px);
+  border-radius: clamp(14px, 4svh, 32px); background: var(--board); box-shadow: 0 5px 0 var(--edge);
 }
-#setup fieldset label:has(:checked) { border-color: var(--accent); }
-#setup input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-.choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
-.choice select { width: 60%; }
-#setup button { padding: 14px; font-size: 1.1rem; }
-#continue { background: var(--board); border-color: var(--board); color: #fff; }
-#continue span { display: block; font-size: .85rem; font-weight: 400; }
+#home .logo span { background: var(--red-disc); }
+#home .logo span:nth-child(2), #home .logo span:nth-child(3) { background: var(--yellow-disc); }
+#home h1 { font: 700 clamp(1.4rem, 4.2svh, 2.2rem) var(--title); }
+
+#setup { width: min(100%, 400px); display: flex; flex-direction: column; gap: 12px; }
+#continue {
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px; text-align: left;
+  border: 0; border-radius: 16px; background: var(--board); color: #fff; box-shadow: 0 4px 0 var(--edge);
+}
+#continue small { display: block; font-size: .8rem; font-weight: 400; }
+.box {
+  display: flex; flex-direction: column; gap: 14px; padding: 16px;
+  border-radius: 22px; background: var(--card); box-shadow: var(--flat);
+}
+.box fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.box legend { width: 100%; padding: 0 2px 6px; font-size: .9rem; font-weight: 600; }
+.box legend b { float: right; }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
+.tabs label {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 4px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 10px; font-size: .9rem; font-weight: 600; text-align: center;
+}
+.tabs input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.tabs label:has(:checked) { background: var(--accent); color: var(--on-accent); }
+.tabs label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 1px; }
+#start, .main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#start { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; font-size: 1.15rem; font-weight: 700; }
+#more { width: min(100%, 400px); display: flex; gap: 12px; }
+#more button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; }
 
 #top { width: min(100%, 520px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#top h1 { font-size: 1.15rem; text-align: center; }
+#top h1 { padding: 7px 16px; border-radius: 20px; background: var(--card); font-size: 1rem; line-height: 1.4rem; text-align: center; }
+#top button { display: flex; padding: 9px; border-radius: 50%; }
 
-#players { width: min(100%, 520px); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
-.player {
-  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-  border: 2px solid var(--line); border-radius: 12px; background: var(--card);
+/* One scoreboard: a player on each side, the score in the middle. */
+#players {
+  width: min(100%, 520px); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px;
+  padding: 6px; border-radius: 20px; background: var(--card); box-shadow: var(--flat);
 }
+.player { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 10px; border-radius: 15px; font-weight: 600; }
+.player.yellow { flex-direction: row-reverse; }
 .player span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.player.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.player b { margin-left: auto; font-size: 1.3rem; line-height: 1.5rem; }
-.player i { flex: none; width: 20px; height: 20px; border-radius: 50%; }
-#draws { text-align: center; font-size: .85rem; }
-#draws b { font-size: 1rem; }
-#status { margin: 0; font-size: 1.2rem; line-height: 1.8rem; font-weight: 600; text-align: center; }
-#status.over { font-size: 1.5rem; font-weight: 700; }
+.player i { flex: none; width: 34px; height: 34px; border-radius: 50%; }
+.player.active { background: color-mix(in srgb, var(--accent) 22%, var(--card)); box-shadow: inset 0 0 0 2px var(--accent); }
+#score { align-self: center; text-align: center; }
+#score div { font-size: 1.7rem; line-height: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+#score small { display: block; font-size: .8rem; white-space: nowrap; }
+#status { margin: 0; font-size: 1.25rem; line-height: 1.8rem; font-weight: 700; text-align: center; }
+#status.over { font-size: 1.7rem; font-weight: 800; }
 
 .player.red i, .cell.red::before { background: var(--red-disc); }
 .player.yellow i, .cell.yellow::before { background: var(--yellow-disc); }
 
 #board {
-  width: min(100%, 520px, max(260px, (100svh - 271px) * 7 / 6));
+  width: min(100%, 520px, max(260px, (100svh - 294px) * 7 / 6));
   display: grid; grid-template-columns: repeat(7, 1fr);
   padding: 8px; border-radius: 16px; background: var(--board);
   box-shadow: 0 6px 0 var(--edge); margin-bottom: 6px;
@@ -108,7 +147,7 @@ button:not(.column):active { transform: scale(.97); }
 .cell {
   width: 80%; aspect-ratio: 1; margin: 10%;
   border-radius: 50%; background: var(--hole); position: relative;
-  box-shadow: inset 0 3px 5px #00000038;
+  box-shadow: inset 0 3px 0 #0000001f;
 }
 .cell::before { content: ""; position: absolute; inset: 0; border-radius: 50%; }
 /* Faint preview of where the disc will land. --turn is the current player's disc. */
@@ -123,22 +162,16 @@ button:not(.column):active { transform: scale(.97); }
 @keyframes drop { from { transform: translateY(calc(var(--fall) * -125%)); } }
 @media (prefers-reduced-motion: reduce) { .cell.new::before, .cell.win { animation: none; } }
 
-select {
-  padding: 8px 10px; border: 1px solid #8794b3; border-radius: 10px;
-  background: var(--card); color: var(--ink); font: inherit; font-weight: 400;
+/* The bar under the board. */
+#buttons { width: min(100%, 520px); display: flex; gap: 4px; padding: 5px; border-radius: 18px; background: var(--card); box-shadow: var(--flat); }
+#buttons button {
+  position: relative; flex: 1 1 0; min-width: 0; padding: 8px 4px; border: 0; border-radius: 13px; font-size: .95rem;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
 }
-
-#score { margin: 0; }
-#buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#buttons button:not(.main) { background: none; color: var(--ink); }
+#hints-left { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: .8rem; line-height: 20px; }
 #home-button, #hint, #sound, .items-button, #cancel-items, #open-stats, #close-stats, #clear-stats { background: var(--card); color: var(--ink); }
-#sound { display: flex; padding: 8px; }
-#sound svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
-#home-button { padding: 8px 14px; }
-#setup .row { display: flex; gap: 8px; }
-#setup .row button { padding-inline: 12px; }
-#setup #start { flex: 1; }
-#buttons .items-button { padding: 10px 16px; }
 
 dialog {
   width: min(100vw - 24px, 480px); max-height: calc(100svh - 24px); padding: 0; overflow: hidden;
@@ -178,28 +211,41 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 .mini i { aspect-ratio: 1; border-radius: 50%; background: var(--hole); }
 #confirm-items { margin: 12px; padding: 12px; }
 
-#hint[aria-disabled="true"] { opacity: .5; cursor: default; }
+#hint[aria-disabled="true"] { opacity: .45; cursor: default; }
 #reset-score {
   min-height: 24px; padding: 0 8px; border: 0; background: none; color: var(--ink);
   font-size: .85rem; font-weight: 400; text-decoration: underline;
 }
 
-/* Phones: draws go under the score cards, so the names fit. */
-@media (max-width: 520px), (orientation: landscape) and (max-height: 500px) {
-  #players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
-  #draws { grid-column: 1 / span 2; grid-row: 2; }
+/* Phones held upright: use the whole height, with the buttons at the bottom near the thumb. */
+@media (max-width: 520px) and (orientation: portrait) {
+  #game { min-height: calc(100svh - 32px); }
+  #status { margin-top: auto; }
+  #buttons { margin-top: auto; }
+  .player, .player.yellow { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 4px; font-size: .85rem; }
+  .player i { width: 38px; height: 38px; }
+  .player span { max-width: 100%; }
+  #score div { font-size: 2rem; line-height: 2.2rem; }
+  #buttons button { flex-direction: column; gap: 2px; font-size: .8rem; }
+  #hints-left { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 17px; padding: 0 4px; font-size: .7rem; line-height: 17px; }
 }
 @media (max-width: 400px) {
-  .player { padding: 10px 8px; gap: 6px; font-size: .85rem; }
-  .player b { font-size: 1.2rem; }
+  .box { gap: 12px; padding: 14px; }
+  .tabs label { font-size: .85rem; }
 }
 @media (max-width: 350px) {
-  section { gap: 12px; }
-  #buttons { gap: 4px; }
-  #buttons button { padding: 10px; }
-  .player { padding: 10px 6px; gap: 4px; font-size: .75rem; }
-  .player b { font-size: 1.1rem; }
-  .player i { width: 14px; height: 14px; }
+  section { gap: 10px; }
+  .box { gap: 8px; padding: 10px; }
+  .box legend { padding-bottom: 3px; }
+  .tabs label { min-height: 34px; font-size: .75rem; gap: 5px; }
+  #top h1 { padding: 7px 10px; font-size: .85rem; }
+  .player, .player.yellow { font-size: .68rem; }
+  #score small { font-size: .7rem; }
+  #reset-score { padding: 0 2px; font-size: .7rem; }
+  .player i { width: 32px; height: 32px; }
+  #score div { font-size: 1.6rem; line-height: 1.8rem; }
+  #start { padding: 9px; }
+  #more button { padding: 8px; }
   #stats table, #stats thead th { font-size: .7rem; }
   #stats .scroll { padding-inline: 12px; }
 }
@@ -207,25 +253,33 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 /* Phone held sideways: two columns, so nothing needs scrolling. */
 @media (orientation: landscape) and (max-height: 500px) {
   section { display: grid; justify-content: center; justify-items: center; align-content: center; gap: 8px 24px; }
-  #home { grid-template-columns: auto minmax(0, 360px); }
-  #home .logo { align-self: end; }
-  #home h1 { align-self: start; font-size: 1.4rem; }
-  #setup { grid-column: 2; grid-row: 1 / span 2; width: 100%; gap: 8px; }
-  #setup legend { padding-bottom: 4px; }
-  #setup fieldset label { padding: 9px 12px; }
-  #setup button { padding: 8px; }
+  #home { grid-template-columns: auto minmax(0, 380px); }
+  #home .logo { width: 76px; align-self: end; }
+  #home h1 { font-size: 1.1rem; line-height: 1.8rem; }
+  #more { align-self: start; width: 100%; flex-direction: column; gap: 6px; }
+  #more button { padding: 6px 12px; }
+  #setup { grid-column: 2; grid-row: 1 / span 3; width: 100%; gap: 8px; }
+  #continue { padding: 5px 14px; }
+  .box { gap: 7px; padding: 9px; }
+  .box fieldset { display: flex; align-items: center; gap: 8px; }
+  .box legend { float: left; width: 84px; padding: 0; font-size: .75rem; }
+  .box legend b { float: none; display: block; }
+  .box .tabs { flex: 1; min-width: 0; }
+  .tabs label { min-height: 32px; padding: 2px; font-size: .7rem; gap: 5px; }
+  #start { padding: 7px; }
   #game { grid-template-columns: auto minmax(0, 320px); }
-  #board { grid-column: 1; grid-row: 1 / span 4; width: min(50vw, (100svh - 46px) * 7 / 6); }
+  #board { grid-column: 1; grid-row: 1 / span 4; width: min(48vw, (100svh - 46px) * 7 / 6); }
   #top, #players, #status, #buttons { grid-column: 2; }
-  #top h1 { font-size: 1rem; }
-  .player { padding: 6px; gap: 4px; font-size: .8rem; }
-  .player b { font-size: 1.1rem; }
-  .player i { width: 14px; height: 14px; }
-  #buttons { gap: 4px 8px; }
-  #buttons button { padding: 10px; }
+  #top h1 { padding: 6px 8px; font-size: .75rem; }
+  /* The drawing is right behind these here, so they need their own background. */
+  #status, #home h1 { padding: 0 14px; border-radius: 16px; background: var(--card); }
+  .player, .player.yellow { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; font-size: .75rem; }
+  .player i { width: 26px; height: 26px; }
+  .player span { max-width: 100%; }
+  #score div { font-size: 1.5rem; line-height: 1.6rem; }
+  #score small { font-size: .7rem; }
+  #reset-score { padding: 0 2px; font-size: .7rem; }
+  #buttons button { flex-direction: column; gap: 1px; font-size: .75rem; }
+  #hints-left { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 17px; padding: 0 4px; font-size: .7rem; line-height: 17px; }
 }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) {
-  #board { width: 40vw; }
-  .player { font-size: .7rem; }
-  .player b { font-size: 1rem; }
-}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) { #board { width: 42vw; } }

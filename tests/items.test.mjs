@@ -55,7 +55,7 @@ test('it also opens from home, and keeps the choices made there', async () => {
   await pick('discs', 'classic');
   await page.click('#confirm-items');
   assert.equal(await page.run('choices.first.value'), 'yellow');
-  assert.equal(await page.run('choices.first.selectedOptions[0].text'), 'Yellow');
+  assert.equal(await page.run("document.getElementById('first-yellow').textContent"), 'Yellow');
 });
 
 test('every set has two different pictures and names', async () => {
@@ -95,6 +95,7 @@ test('every picture can be drawn', async () => {
   const broken = await page.run(`Promise.all([
     ...Object.keys(DISCS).flatMap(key => [[key, discPicture(key, 'red')], [key, discPicture(key, 'yellow')]]),
     ...Object.entries(THEMES).filter(([, theme]) => theme.scene).map(([key, theme]) => [key, theme.scene]),
+    ...Object.entries(ROOMS).flatMap(([key, room]) => room.split(', url').map((part, i) => [key, i ? 'url' + part : part])),
   ].map(([key, css]) => new Promise(done => {
     const image = new Image();
     image.onload = () => done(null);
@@ -106,7 +107,7 @@ test('every picture can be drawn', async () => {
 
 test('text is easy to read in every theme', async () => {
   // Contrast as defined by WCAG. 4.5 is the minimum for normal text.
-  const results = await page.run(`(() => {
+  const check = classic => page.run(`(() => {
     const light = hex => {
       if (hex.length === 4) hex = '#' + [...hex.slice(1)].map(c => c + c).join('');
       const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -114,14 +115,27 @@ test('text is easy to read in every theme', async () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+    // Classic takes its colours from the CSS: try it in light and in dark mode.
+    const css = getComputedStyle(document.documentElement);
+    const color = name => css.getPropertyValue('--' + name).trim();
+    if (${classic}) return [['text', 'ink', 'page'], ['cards', 'ink', 'card'], ['Play button', 'on-accent', 'accent'],
+      ['Continue button', 'on-accent', 'board']].map(([name, a, b]) => ['Classic ' + name, contrast(color(a), color(b))]);
     return Object.values(THEMES).filter(theme => theme.page).flatMap(theme => [
       [theme.name + ' text', contrast(theme.ink, theme.page)],
       [theme.name + ' cards', contrast(theme.ink, theme.card)],
+      [theme.name + ' Play button and chosen tabs', contrast(theme.card, theme.accent)],
       [theme.name + ' Continue button', contrast('#fff', theme.board)],
       ...[...decodeURIComponent(theme.scene.slice(0, theme.scene.lastIndexOf('"'))).matchAll(/stop-color="(#\\w+)"/g)]
         .map(match => [theme.name + ' background ' + match[1], contrast(theme.ink, match[1])]),
     ]);
   })()`);
+  await page.run("items = { discs: 'classic', theme: 'classic' }; applyItems()");
+  const results = await check(false);
+  for (const mode of ['light', 'dark']) {
+    await page.device({ 'prefers-color-scheme': mode });
+    results.push(...await check(true));
+  }
+  await page.device({});
   for (const [name, contrast] of results) assert.ok(contrast >= 4.5, `${name}: ${contrast.toFixed(1)}`);
 });
 

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Four in a Row</title>
 <meta name="description" content="Play Four in a Row with a friend or against the computer.">
-<meta name="theme-color" content="#eef2fa" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10172a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,48 +16,68 @@
   <div id="splash" aria-hidden="true">
     <div class="logo"><span></span><span></span><span></span><span></span></div>
     Four in a Row
+    <small class="tagline">Think. Connect. Win.</small>
   </div>
+
+  <!-- Icons, used below with <use>. -->
+  <svg hidden>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+    <symbol id="i-again" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9M20 4v5h-5"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M9 15c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7z"/></symbol>
+    <symbol id="i-items" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="5"/><circle cx="15.5" cy="15.5" r="5" fill="currentColor"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9" stroke-width="3"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-8 12-8 12 0M16 14.5c4 0 6 2 6 5.5"/></symbol>
+    <symbol id="i-computer" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  </svg>
 
   <section id="home">
     <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     <h1 tabindex="-1">Four in a Row</h1>
+    <p class="tagline">Think. Connect. Win.</p>
     <form id="setup" autocomplete="off">
-      <button type="button" id="continue">Continue game <span id="continue-info"></span></button>
-      <fieldset>
-        <legend>New game</legend>
-        <label><input type="radio" name="mode" value="friend" checked>Two players</label>
-        <label><input type="radio" name="mode" value="computer">Computer</label>
-      </fieldset>
-      <label class="choice" id="level-label" hidden>Level
-        <select name="level">
-          <option value="1">1. Beginner</option>
-          <option value="2">2. Novice</option>
-          <option value="3">3. Intermediate</option>
-          <option value="4">4. Advanced</option>
-          <option value="5">5. Expert</option>
-        </select>
-      </label>
-      <label class="choice">First turn
-        <select name="first">
-          <option value="red">Red</option>
-          <option value="yellow">Yellow</option>
-          <option value="alternate">Take turns</option>
-        </select>
-      </label>
-      <div class="row">
-        <button type="button" class="items-button">Items</button>
-        <button type="button" id="open-stats">Stats</button>
-        <button id="start">Play</button>
+      <button type="button" id="continue"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Continue game<small id="continue-info"></small></span></button>
+      <div class="box">
+        <fieldset>
+          <legend class="hidden-text">Who is playing</legend>
+          <div class="tabs">
+            <label><input type="radio" name="mode" value="friend" checked><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg><span>Two players</span></label>
+            <label><input type="radio" name="mode" value="computer"><svg class="icon" aria-hidden="true"><use href="#i-computer"/></svg><span>Computer</span></label>
+          </div>
+        </fieldset>
+        <fieldset id="level-choice" hidden>
+          <legend>Level <b id="level-name"></b></legend>
+          <div class="tabs">
+            <label><input type="radio" name="level" value="1" aria-label="1, Beginner" checked><span>1</span></label>
+            <label><input type="radio" name="level" value="2" aria-label="2, Novice"><span>2</span></label>
+            <label><input type="radio" name="level" value="3" aria-label="3, Intermediate"><span>3</span></label>
+            <label><input type="radio" name="level" value="4" aria-label="4, Advanced"><span>4</span></label>
+            <label><input type="radio" name="level" value="5" aria-label="5, Expert"><span>5</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>First turn</legend>
+          <div class="tabs">
+            <label><input type="radio" name="first" value="red" checked><span id="first-red"></span></label>
+            <label><input type="radio" name="first" value="yellow"><span id="first-yellow"></span></label>
+            <label><input type="radio" name="first" value="alternate"><span>Take turns</span></label>
+          </div>
+        </fieldset>
+        <button id="start"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play</button>
       </div>
     </form>
+    <div id="more">
+      <button class="items-button"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg>Items</button>
+      <button id="open-stats"><svg class="icon" aria-hidden="true"><use href="#i-stats"/></svg>Stats</button>
+    </div>
   </section>
 
   <section id="game" hidden>
     <div id="top">
-      <button id="home-button">Home</button>
+      <button id="home-button" aria-label="Home" title="Home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></button>
       <h1 id="game-name" tabindex="-1"></h1>
       <button id="sound" aria-label="Sound and vibration" title="Sound and vibration">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>
           <path class="on" d="M16 9.5a4 4 0 0 1 0 5M18.5 7a8 8 0 0 1 0 10"/>
           <path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/>
@@ -65,19 +85,19 @@
       </button>
     </div>
     <div id="players" role="group" aria-label="Score">
-      <div class="player red"><i></i><span id="red-name"></span> <b id="red-score"></b></div>
-      <div id="draws">
-        <span>Draws <b id="draw-score"></b></span>
-        <button id="reset-score" aria-label="Reset score">Reset</button>
+      <div class="player red"><i></i><span id="red-name"></span></div>
+      <div id="score">
+        <div><b id="red-score"></b> <span>:</span> <b id="yellow-score"></b></div>
+        <small>Draws <span id="draw-score"></span> <button id="reset-score" aria-label="Reset score">Reset</button></small>
       </div>
-      <div class="player yellow"><i></i><span id="yellow-name"></span> <b id="yellow-score"></b></div>
+      <div class="player yellow"><i></i><span id="yellow-name"></span></div>
     </div>
     <p id="status" role="status"></p>
     <div id="board"></div>
     <div id="buttons">
-      <button id="restart">New game</button>
-      <button id="hint">Hint</button>
-      <button class="items-button">Items</button>
+      <button id="restart"><svg class="icon" aria-hidden="true"><use href="#i-again"/></svg><span id="restart-label"></span></button>
+      <button id="hint"><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span>Hint</span><b id="hints-left"></b></button>
+      <button class="items-button"><svg class="icon" aria-hidden="true"><use href="#i-items"/></svg><span>Items</span></button>
     </div>
   </section>
 

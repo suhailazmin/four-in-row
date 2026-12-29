@@ -72,7 +72,7 @@ test('a hint shows a good column for the player whose turn it is', async () => {
 });
 
 test('each player gets three hints per game, and a refresh does not give more', async () => {
-  const label = () => page.run("document.getElementById('hint').textContent");
+  const label = () => page.run("'Hint ' + document.getElementById('hints-left').textContent");
   await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', []);
   assert.equal(await label(), 'Hint 3');
   // Close to the end the answers are quick, so use a nearly full board.
@@ -192,7 +192,7 @@ for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and
       const { wide, tall, cut } = await page.run(`({
         wide: document.documentElement.scrollWidth - innerWidth,
         tall: document.documentElement.scrollHeight - innerHeight,
-        cut: [...document.querySelectorAll('.player span')].some(name => name.scrollWidth > name.clientWidth),
+        cut: [...document.querySelectorAll('.player span, .tabs span, #buttons span')].some(text => text.scrollWidth > text.clientWidth || text.scrollWidth > text.parentElement.clientWidth),
       })`);
       assert.ok(wide <= 0, `${screen} ${width}x${height} is ${wide}px too wide`);
       assert.ok(tall <= 0, `${screen} ${width}x${height} is ${tall}px too tall`);
@@ -271,7 +271,7 @@ test('keyboard players keep their place, and columns are described', async () =>
   await page.press('Enter', 13);
   await page.until('moves.length === 2');
   assert.equal(await page.run('[...boardEl.children].indexOf(document.activeElement)'), 2);
-  assert.match(await page.run("boardEl.children[2].getAttribute('aria-label')"), /^Column 3, from bottom: Red/);
+  assert.match(await page.run("boardEl.children[2].getAttribute('aria-label')"), /^Column 3, from bottom: Orange/);
   assert.equal(await page.run("document.getElementById('status').getAttribute('role')"), 'status');
 });
 

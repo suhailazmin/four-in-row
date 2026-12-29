@@ -9,7 +9,7 @@ const choices = setupEl.elements;  // choices.mode, choices.level and choices.fi
 
 // ----- Home and game screens -----
 
-const levelName = level => choices.level.options[level - 1].text.slice(3);
+const levelName = level => ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'][level - 1];
 const gameName = () => vsComputer() ? `Computer · ${levelName(settings.level)}` : 'Two players';
 
 // Show 'home' or 'game'. The computer only plays while the game is on screen.
@@ -35,9 +35,10 @@ function show(screen) {
 
 function drawChoices() {
   const computer = choices.mode.value === 'computer';
-  document.getElementById('level-label').hidden = !computer;
-  choices.first.options[0].textContent = computer ? 'You' : discName('red');
-  choices.first.options[1].textContent = computer ? 'Computer' : discName('yellow');
+  document.getElementById('level-choice').hidden = !computer;
+  document.getElementById('level-name').textContent = levelName(choices.level.value);
+  document.getElementById('first-red').textContent = computer ? 'You' : discName('red');
+  document.getElementById('first-yellow').textContent = computer ? 'Computer' : discName('yellow');
 }
 
 // Move keyboard and screen reader users to the top of the new screen.
@@ -68,11 +69,12 @@ function draw() {
   setText('red-score', score.red);
   setText('yellow-score', score.yellow);
   setText('draw-score', score.draw);
-  setText('restart', isOver() ? 'Play again' : 'New game');
+  setText('restart-label', isOver() ? 'Play again' : 'New game');
   setText('game-name', gameName());
   // On the computer's turn, show how many hints you have left, not the computer.
   const hintsLeft = MAX_HINTS - Math.min(MAX_HINTS, hintsUsed[vsComputer() ? 'red' : player]);
-  setText('hint', `Hint ${hintsLeft}`);
+  document.getElementById('restart').classList.toggle('main', isOver());
+  setText('hints-left', hintsLeft);
   document.getElementById('hint').setAttribute('aria-label', `Hint, ${hintsLeft} left`);
   document.getElementById('hint').setAttribute('aria-disabled', !canAskHint());
   document.getElementById('sound').setAttribute('aria-pressed', sound);
