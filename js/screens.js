@@ -1,0 +1,160 @@
+// The home and game screens, buttons and startup. This file must load last.
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const homeEl = document.getElementById('home');
+const gameEl = document.getElementById('game');
+const setupEl = document.getElementById('setup');
+const choices = setupEl.elements;  // choices.mode, choices.level and choices.first
+
+// ----- Home and game screens -----
+
+const gameName = () => vsComputer()
+  ? `Computer · ${choices.level.options[settings.level - 1].text.slice(3)}` : 'Two players';
+
+// Show 'home' or 'game'. The computer only plays while the game is on screen.
+function show(screen) {
+  clearTimeout(timer);
+  itemsEl.close();
+  homeEl.hidden = screen !== 'home';
+  gameEl.hidden = screen !== 'game';
+  if (screen === 'game') {
+    lastMove = null;  // do not drop the last disc again
+    update();
+  } else {
+    choices.mode.value = settings.mode;
+    choices.level.value = settings.level;
+    choices.first.value = settings.first;
+    document.getElementById('continue').hidden = moves.length === 0 || isOver();
+    document.getElementById('continue-info').textContent = gameName();
+    drawChoices();
+  }
+}
+
+function drawChoices() {
+  const computer = choices.mode.value === 'computer';
+  document.getElementById('level-label').hidden = !computer;
+  choices.first.options[0].textContent = computer ? 'You' : discName('red');
+  choices.first.options[1].textContent = computer ? 'Computer' : discName('yellow');
+}
+
+// Move keyboard and screen reader users to the top of the new screen.
+const focusTitle = () => (gameEl.hidden ? homeEl : gameEl).querySelector('h1').focus();
+
+// The game is a step in the browser history, so the phone's Back button returns home.
+function openGame() {
+  history.pushState({ screen: 'game' }, '');
+  show('game');
+  focusTitle();
+}
+
+function statusText() {
+  if (winCells && vsComputer()) return player === 'red' ? 'You win!' : 'Computer wins!';
+  if (isOver() && !winCells) return "It's a draw!";
+  if (vsComputer()) return player === 'red' ? 'Your turn' : 'Computer is thinking…';
+  return winCells ? `${discName(player)} wins!` : `${discName(player)}'s turn`;
+}
+
+function draw() {
+  const setText = (id, text) => { document.getElementById(id).textContent = text; };
+  const score = currentScore();
+  setText('status', statusText());
+  setText('red-name', vsComputer() ? 'You' : discName('red'));
+  setText('yellow-name', vsComputer() ? 'Computer' : discName('yellow'));
+  setText('red-score', score.red);
+  setText('yellow-score', score.yellow);
+  setText('draw-score', score.draw);
+  setText('restart', isOver() ? 'Play again' : 'New game');
+  setText('game-name', gameName());
+  document.getElementById('sound').setAttribute('aria-pressed', sound);
+  statusEl.classList.toggle('over', isOver());
+  // Highlight whose turn it is, or the winner. Nobody after a draw.
+  for (const color of ['red', 'yellow']) {
+    document.querySelector(`.player.${color}`).classList.toggle('active',
+      player === color && (!isOver() || Boolean(winCells)));
+  }
+  boardEl.classList.toggle('won', Boolean(winCells));
+  boardEl.style.setProperty('--turn', `var(--${player}-disc)`);
+
+  [...boardEl.children].forEach((column, c) => {
+    column.disabled = Boolean(winCells || grid[0][c]);
+    // Not "disabled" here, so keyboard players keep their place on the board.
+    column.setAttribute('aria-disabled', isComputerTurn());
+    const nextRow = isOver() ? -1 : grid.findLastIndex(row => !row[c]);
+    const discs = grid.map(row => row[c]).filter(Boolean).reverse();
+    column.setAttribute('aria-label',
+      `Column ${c + 1}, ${discs.length ? 'from bottom: ' + discs.map(discName).join(', ') : 'empty'}`);
+    [...column.children].forEach((cell, r) => {
+      const isNew = lastMove && lastMove[0] === r && lastMove[1] === c;
+      const isWin = winCells && winCells.some(([wr, wc]) => wr === r && wc === c);
+      cell.className = ['cell', grid[r][c], isNew && 'new', isWin && 'win', r === nextRow && 'next'].filter(Boolean).join(' ');
+      cell.style.setProperty('--fall', r + 1);
+    });
+  });
+}
+
+for (let c = 0; c < COLS; c++) {
+  const column = document.createElement('button');
+  column.className = 'column';
+  for (let r = 0; r < ROWS; r++) column.append(document.createElement('span'));
+  column.addEventListener('click', () => { if (!isComputerTurn()) play(c); });
+  boardEl.append(column);
+}
+document.getElementById('restart').addEventListener('click', newGame);
+document.getElementById('home-button').addEventListener('click', () => history.back());
+document.getElementById('continue').addEventListener('click', openGame);
+document.getElementById('sound').addEventListener('click', () => {
+  sound = !sound;
+  save();
+  draw();
+});
+buildItems();
+for (const button of document.querySelectorAll('.items-button')) button.addEventListener('click', openItems);
+for (const tab of itemsEl.querySelectorAll('[role="tab"]')) {
+  tab.addEventListener('click', () => showTab(tab.dataset.kind));
+}
+document.getElementById('cancel-items').addEventListener('click', () => itemsEl.close());
+// "Confirm" also closes the window, because the form uses method="dialog".
+itemsForm.addEventListener('submit', () => {
+  items = { discs: itemsForm.elements.discs.value, theme: itemsForm.elements.theme.value };
+  save();
+  applyItems();
+  draw();
+  drawChoices();
+});
+setupEl.addEventListener('change', drawChoices);
+setupEl.addEventListener('submit', event => {
+  event.preventDefault();
+  settings = { mode: choices.mode.value, level: choices.level.value, first: choices.first.value };
+  newGame();
+  openGame();
+});
+addEventListener('popstate', event => {
+  show(event.state?.screen || 'home');
+  focusTitle();
+});
+document.getElementById('reset-score').addEventListener('click', () => {
+  const { red, yellow, draw: draws } = currentScore();
+  if (red + yellow + draws === 0) return;
+  if (!confirm(`Are you sure? This sets the "${gameName()}" score back to 0.`)) return;
+  Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
+  save();
+  draw();
+});
+load();
+applyItems();
+
+// A refresh returns to the same screen. The splash shows only when the app is opened.
+const splashEl = document.getElementById('splash');
+if (history.state) splashEl.remove();
+else {
+  history.replaceState({ screen: 'home' }, '');
+  splashEl.addEventListener('click', () => splashEl.remove());
+  setTimeout(() => splashEl.remove(), 1400);
+}
+show(history.state.screen);
+
+// Makes the game work offline. Skipped when the file is opened directly from a folder.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* The game still works online. */ });
+}

@@ -51,7 +51,13 @@ If your browser is not found, set `BROWSER_PATH` to its full path.
 
 | File | What it does |
 |---|---|
-| `index.html` | The whole game: page, styles, rules and computer player |
+| `index.html` | The page: open this to play |
+| `style.css` | How everything looks |
+| `js/game.js` | Rules, scores and saving |
+| `js/computer.js` | The computer player and its levels |
+| `js/items.js` | Disc sets and themes |
+| `js/sound.js` | Sound and vibration |
+| `js/screens.js` | Home and game screens, buttons and startup |
 | `manifest.webmanifest` | App name, colours and icons, used when installing |
 | `sw.js` | Keeps a copy of the game so it works offline |
 | `icons/` | App icons |

@@ -3,8 +3,8 @@
 ## Project overview
 A browser game of Four in a Row on a 6-row, 7-column board. Play with two people on one
 screen, or against the computer at 5 levels. Settings, scores and the current game are
-saved in the browser. The game is all in `index.html`: plain HTML, CSS and JavaScript.
-`manifest.webmanifest`, `sw.js` and `icons/` make it installable and able to work offline.
+saved in the browser. Plain HTML, CSS and JavaScript. `manifest.webmanifest`, `sw.js` and
+`icons/` make it installable and able to work offline.
 
 ## Run and test
 Open `index.html` in a browser. There is no build step.
@@ -16,6 +16,8 @@ The tests cannot judge these, so check them by hand:
 - [ ] On a real phone: install it, use the Back button, and open it in airplane mode.
 
 ## Code structure
+- `index.html` is the page and `style.css` the looks. The code is in `js/`: `game.js` (rules,
+  scores, saving), `computer.js`, `items.js` (discs, themes), `sound.js`, `screens.js`.
 - State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
 - Move: click -> `play` -> `place` (rules, `findWin`) -> score -> `update` -> `save` + `draw`.
 - Computer: `update` -> timer -> `chooseMove` -> second short timer -> `play`.
@@ -25,7 +27,9 @@ The tests cannot judge these, so check them by hand:
 - Items: `DISCS` and `THEMES` hold all looks. `openItems` shows them, `applyItems` uses them.
 
 ## Rules when editing
-- Keep the game itself in `index.html`, with no libraries or build tools unless I ask.
+- No libraries or build tools unless I ask. Put new code in the file it belongs to.
+- Keep plain `<script>` tags, not modules: modules break when `index.html` is opened from a
+  folder. The files share one scope, so names must be unique, and `screens.js` loads last.
 - Old saves must still load. Keep `SAVE_KEY`, the saved field names, and the mode, level
   and first-turn values. Treat new fields as optional and check them in `load`.
 - Keep columns as real buttons with their `aria-label`, and keep `role="status"`.

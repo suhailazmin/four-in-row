@@ -2,6 +2,7 @@
 // Uses only what comes with Node. Every run gets its own empty browser profile.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
@@ -17,22 +18,33 @@ const BROWSERS = [
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
 ];
 const TYPES = {
-  '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png',
+  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
 };
+
+// Stop the browser from doing its own work (updates, sync) or slowing the page down.
+const QUIET = ['--no-first-run', '--no-default-browser-check', '--disable-background-networking',
+  '--disable-component-update', '--disable-sync', '--disable-extensions', '--disable-default-apps',
+  '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding', '--metrics-recording-only', '--mute-audio'];
 
 export const wait = ms => new Promise(done => setTimeout(done, ms));
 
 // A small web server for the project. Tests can change the page, slow it down or stop it.
 async function startServer() {
-  const server = { extraHtml: '', delay: 0 };
+  const server = { extraHtml: '', delay: 0, missing: null };
   const http = createServer(async (request, response) => {
     await wait(server.delay);
     const file = request.url.split('?')[0].slice(1) || 'index.html';
     try {
-      const body = readFileSync(join(ROOT, file));
-      response.writeHead(200, { 'content-type': TYPES[extname(file)] || 'text/plain' });
-      response.end(file === 'index.html' ? body + server.extraHtml : body);
+      if (file === server.missing) throw new Error('missing on purpose');
+      let body = readFileSync(join(ROOT, file));
+      if (file === 'index.html') body += server.extraHtml;
+      // Like GitHub Pages: each version has a tag, and unchanged files are not sent again.
+      const etag = `"${createHash('sha1').update(body).digest('hex')}"`;
+      const headers = { etag, 'content-type': TYPES[extname(file)] || 'text/plain' };
+      if (request.headers['if-none-match'] === etag) response.writeHead(304, headers).end();
+      else response.writeHead(200, headers).end(body);
     } catch {
       response.writeHead(404).end();
     }
@@ -48,7 +60,7 @@ export async function openGame() {
   if (!program) throw new Error('Chrome or Edge was not found. Set BROWSER_PATH to its full path.');
   const server = await startServer();
   const profile = mkdtempSync(join(tmpdir(), 'four-in-a-row-test-'));
-  const browser = spawn(program, ['--headless', '--disable-gpu', '--no-first-run', '--mute-audio',
+  const browser = spawn(program, ['--headless', '--disable-gpu', ...QUIET,
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 
   const portFile = join(profile, 'DevToolsActivePort');
@@ -64,8 +76,13 @@ export async function openGame() {
   let lastId = 0;
   const waiting = new Map();
   const send = (method, params = {}) => new Promise((done, fail) => {
-    waiting.set(++lastId, { done, fail });
-    socket.send(JSON.stringify({ id: lastId, method, params }));
+    const id = ++lastId;
+    const limit = setTimeout(() => {
+      waiting.delete(id);
+      fail(new Error(`The browser did not answer: ${method} ${params.expression ?? ''}`));
+    }, 60000);
+    waiting.set(id, { done, fail, limit });
+    socket.send(JSON.stringify({ id, method, params }));
   });
 
   const page = {
@@ -137,7 +154,9 @@ export async function openGame() {
     },
     // Set up a board directly: settings, who starts, and the columns played.
     board: (settings, starter, columns) => page.run(`settings = ${JSON.stringify(settings)};
-      starter = '${starter}'; clearBoard(); ${JSON.stringify(columns)}.forEach(place); show('game')`),
+      starter = '${starter}'; clearBoard(); ${JSON.stringify(columns)}.forEach(place);
+      if (history.state.screen !== 'game') history.pushState({ screen: 'game' }, '');
+      show('game')`),
     state: () => page.run(`(() => {
       const text = id => document.getElementById(id).textContent;
       return {
@@ -163,7 +182,7 @@ export async function openGame() {
 
   async function ready() {
     await send('Page.bringToFront');  // hidden pages get slow timers
-    await page.until("location.href !== 'about:blank' && document.readyState === 'complete'");
+    await page.until("location.href !== 'about:blank' && document.readyState === 'complete'", 40000);
   }
 
   socket.onmessage = event => {
@@ -174,7 +193,8 @@ export async function openGame() {
       send('Page.handleJavaScriptDialog', { accept: page.answer });
     }
     if (!waiting.has(id)) return;
-    const { done, fail } = waiting.get(id);
+    const { done, fail, limit } = waiting.get(id);
+    clearTimeout(limit);
     waiting.delete(id);
     if (error) fail(new Error(error.message)); else done(result);
   };

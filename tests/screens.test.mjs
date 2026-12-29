@@ -23,6 +23,16 @@ test('the splash shows on opening, leaves by itself, and not on refresh', async 
   assert.equal(await hasSplash(), false);
 });
 
+test('it works when index.html is opened directly from a folder', async () => {
+  await page.load(new URL('../index.html', import.meta.url).href);
+  await page.skipSplash();
+  await page.start();
+  await page.drop(3);
+  assert.equal((await page.state()).discs, 1);
+  await newVisit();
+  await page.skipSplash();
+});
+
 test('home choices do nothing until Play, and Continue keeps the old settings', async () => {
   await page.start(VS_EXPERT);
   await page.drop(3);
