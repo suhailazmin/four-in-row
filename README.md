@@ -13,6 +13,8 @@ to line up four: across, down or diagonally.
 - Separate scores for two-player games and for each computer level
 - Your game, settings and scores are saved in your browser, so you can continue later
 - Can be installed like an app, and works offline
+- A symbol on each disc, so you do not have to rely on colour
+- Sound and vibration, with a button to turn them off
 - Light and dark modes, following your device setting
 - Works with a keyboard and screen readers, and respects the reduced-motion setting
 
@@ -34,6 +36,16 @@ http://localhost:8000:
 python -m http.server
 ```
 
+## Run the tests
+
+You need [Node](https://nodejs.org) 22 or newer, and Chrome or Edge. In the project folder:
+
+```
+node --test
+```
+
+If your browser is not found, set `BROWSER_PATH` to its full path.
+
 ## Files
 
 | File | What it does |
@@ -42,6 +54,7 @@ python -m http.server
 | `manifest.webmanifest` | App name, colours and icons, used when installing |
 | `sw.js` | Keeps a copy of the game so it works offline |
 | `icons/` | App icons |
+| `tests/` | Automatic tests, run in a hidden browser |
 | `CLAUDE.md` | Notes and rules for editing the project with Claude Code |
 
 It is made with plain HTML, CSS and JavaScript, with no libraries.

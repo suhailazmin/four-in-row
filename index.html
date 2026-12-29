@@ -73,7 +73,7 @@
   #continue span { display: block; font-size: .85rem; font-weight: 400; }
 
   #top { width: min(100%, 520px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  #top h1 { font-size: 1.15rem; }
+  #top h1 { font-size: 1.15rem; text-align: center; }
 
   #players { width: min(100%, 520px); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
   .player {
@@ -89,12 +89,13 @@
   #status { margin: 0; font-size: 1.2rem; line-height: 1.8rem; font-weight: 600; text-align: center; }
   #status.over { font-size: 1.5rem; font-weight: 700; }
 
-  /* A coloured disc with a slightly darker ring. */
-  .player i, .cell::before {
-    background-image: radial-gradient(circle closest-side, #0000 66%, #00000024 68% 78%, #0000 80%);
+  /* Each colour also has a symbol, for people who cannot tell the colours apart. */
+  .player.red i, .cell.red::before {
+    background: var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4 16 10 10 16 4 10Z' fill-opacity='.38'/%3E%3C/svg%3E");
   }
-  .player.red i, .cell.red::before { background-color: var(--red); }
-  .player.yellow i, .cell.yellow::before { background-color: var(--yellow); }
+  .player.yellow i, .cell.yellow::before {
+    background: var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='5' fill='none' stroke='%23000' stroke-opacity='.42' stroke-width='2'/%3E%3C/svg%3E");
+  }
 
   #board {
     width: min(100%, 520px, max(260px, (100svh - 271px) * 7 / 6));
@@ -117,7 +118,6 @@
     box-shadow: inset 0 3px 5px #00000038;
   }
   .cell::before { content: ""; position: absolute; inset: 0; border-radius: 50%; }
-  .cell:not(.red, .yellow)::before { background-image: none; }
   /* Faint preview of where the disc will land. --turn is the current player's colour. */
   .column:focus-visible:enabled:not([aria-disabled="true"]) .next::before { background: var(--turn); opacity: .4; }
   @media (hover: hover) {
@@ -137,7 +137,10 @@
 
   #score { margin: 0; }
   #buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-  #home-button, #reset-score { background: none; color: var(--ink); }
+  #home-button, #reset-score, #sound { background: none; color: var(--ink); }
+  #sound { display: flex; padding: 8px; }
+  #sound svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
   #home-button { padding: 8px 14px; }
   #reset-score { border-color: transparent; font-weight: 400; text-decoration: underline; }
 
@@ -164,7 +167,7 @@
     #game { grid-template-columns: auto minmax(0, 320px); }
     #board { grid-column: 1; grid-row: 1 / span 4; width: min(50vw, (100svh - 46px) * 7 / 6); }
     #top, #players, #status, #buttons { grid-column: 2; }
-    #top h1 { font-size: 1rem; text-align: right; }
+    #top h1 { font-size: 1rem; }
     .player { padding: 6px; gap: 4px; font-size: .8rem; }
     .player b { font-size: 1.1rem; }
     .player i { width: 14px; height: 14px; }
@@ -213,6 +216,13 @@
     <div id="top">
       <button id="home-button">Home</button>
       <h1 id="game-name" tabindex="-1"></h1>
+      <button id="sound" aria-label="Sound and vibration" title="Sound and vibration">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>
+          <path class="on" d="M16 9.5a4 4 0 0 1 0 5M18.5 7a8 8 0 0 1 0 10"/>
+          <path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/>
+        </svg>
+      </button>
     </div>
     <div id="players" role="group" aria-label="Score">
       <div class="player red"><i></i><span id="red-name"></span> <b id="red-score"></b></div>
@@ -256,6 +266,7 @@
   let lastMove;  // [row, col] of the newest disc, or null
   let moves;     // the columns played so far, in order
   let starter = 'red';  // who had the first turn in this game
+  let sound = true;  // also turns vibration on and off
   let timer;     // the computer's waiting move
 
   // One score for two-player games and one for each computer level.
@@ -307,6 +318,7 @@
     if (!place(col)) return;
     if (isOver()) currentScore()[winCells ? player : 'draw']++;
     update();
+    try { playSound(); } catch { /* The game still works without sound. */ }
   }
 
   // Save, show the board, and let the computer move if it is its turn.
@@ -324,6 +336,39 @@
     }
   }
 
+  // ----- Sound and vibration -----
+
+  let audio;
+
+  // Sound for the disc just played, and a tune if it ended the game.
+  function playSound() {
+    // Browsers block sound until the player has tapped or pressed something.
+    if (!sound || !navigator.userActivation?.hasBeenActive) return;
+    const goodNews = winCells && !(vsComputer() && player === 'yellow');
+    navigator.vibrate?.(goodNews ? [20, 350, 60, 60, 60] : 20);
+
+    audio ??= new AudioContext();
+    if (audio.state !== 'running') audio.resume();
+    // Wait for the disc to land, unless the drop animation is off.
+    const landing = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.3;
+    note(190, landing, 0.12, 90);
+    const tune = !isOver() ? [] : goodNews ? [523, 659, 784, 1047] : winCells ? [392, 330, 262] : [440, 440];
+    tune.forEach((pitch, i) => note(pitch, landing + 0.15 + i * 0.13, 0.22));
+  }
+
+  function note(pitch, delay, length, endPitch = pitch) {
+    const tone = audio.createOscillator(), volume = audio.createGain();
+    const start = audio.currentTime + delay, end = start + length;
+    tone.type = 'triangle';
+    tone.frequency.setValueAtTime(pitch, start);
+    tone.frequency.exponentialRampToValueAtTime(endPitch, end);
+    volume.gain.setValueAtTime(0.25, start);
+    volume.gain.exponentialRampToValueAtTime(0.001, end);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(start);
+    tone.stop(end);
+  }
+
   // ----- Saving in this browser -----
 
   const SAVE_KEY = 'four-in-a-row';
@@ -331,7 +376,7 @@
   function save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        ...settings, starter, moves, scores,
+        ...settings, starter, moves, scores, sound,
       }));
     } catch { /* Saving is blocked or full: the game still works. */ }
   }
@@ -346,6 +391,7 @@
     if (LEVELS[saved.level]) settings.level = String(saved.level);
     if (['red', 'yellow', 'alternate'].includes(saved.first)) settings.first = saved.first;
     if (['red', 'yellow'].includes(saved.starter)) starter = saved.starter;
+    if (saved.sound === false) sound = false;
     for (const key in scores) for (const result in scores[key]) {
       const value = saved.scores?.[key]?.[result];
       if (Number.isInteger(value) && value >= 0) scores[key][result] = value;
@@ -535,6 +581,7 @@
     setText('draw-score', score.draw);
     setText('restart', isOver() ? 'Play again' : 'New game');
     setText('game-name', gameName());
+    document.getElementById('sound').setAttribute('aria-pressed', sound);
     statusEl.classList.toggle('over', isOver());
     // Highlight whose turn it is, or the winner. Nobody after a draw.
     for (const color of ['red', 'yellow']) {
@@ -571,6 +618,11 @@
   document.getElementById('restart').addEventListener('click', newGame);
   document.getElementById('home-button').addEventListener('click', () => history.back());
   document.getElementById('continue').addEventListener('click', openGame);
+  document.getElementById('sound').addEventListener('click', () => {
+    sound = !sound;
+    save();
+    draw();
+  });
   setupEl.addEventListener('change', drawChoices);
   setupEl.addEventListener('submit', event => {
     event.preventDefault();
@@ -583,6 +635,9 @@
     focusTitle();
   });
   document.getElementById('reset-score').addEventListener('click', () => {
+    const { red, yellow, draw: draws } = currentScore();
+    if (red + yellow + draws === 0) return;
+    if (!confirm(`Are you sure? This sets the "${gameName()}" score back to 0.`)) return;
     Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
     save();
     draw();

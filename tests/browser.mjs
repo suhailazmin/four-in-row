@@ -1,0 +1,187 @@
+// Opens the real game in a hidden Chrome or Edge, so the tests can click and look at it.
+// Uses only what comes with Node. Every run gets its own empty browser profile.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const BROWSERS = [
+  process.env.BROWSER_PATH,
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+];
+const TYPES = {
+  '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
+};
+
+export const wait = ms => new Promise(done => setTimeout(done, ms));
+
+// A small web server for the project. Tests can change the page, slow it down or stop it.
+async function startServer() {
+  const server = { extraHtml: '', delay: 0 };
+  const http = createServer(async (request, response) => {
+    await wait(server.delay);
+    const file = request.url.split('?')[0].slice(1) || 'index.html';
+    try {
+      const body = readFileSync(join(ROOT, file));
+      response.writeHead(200, { 'content-type': TYPES[extname(file)] || 'text/plain' });
+      response.end(file === 'index.html' ? body + server.extraHtml : body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise(done => http.listen(0, '127.0.0.1', done));
+  server.url = `http://127.0.0.1:${http.address().port}/`;
+  server.stop = () => new Promise(done => { http.close(done); http.closeAllConnections(); });
+  return server;
+}
+
+export async function openGame() {
+  const program = BROWSERS.find(path => path && existsSync(path));
+  if (!program) throw new Error('Chrome or Edge was not found. Set BROWSER_PATH to its full path.');
+  const server = await startServer();
+  const profile = mkdtempSync(join(tmpdir(), 'four-in-a-row-test-'));
+  const browser = spawn(program, ['--headless', '--disable-gpu', '--no-first-run', '--mute-audio',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+
+  const portFile = join(profile, 'DevToolsActivePort');
+  for (let i = 0; !existsSync(portFile) || !readFileSync(portFile, 'utf8').includes('\n'); i++) {
+    if (i > 300) throw new Error('The browser did not start.');
+    await wait(50);
+  }
+  const port = readFileSync(portFile, 'utf8').split('\n')[0];
+  const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+  const socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl);
+  await new Promise(done => { socket.onopen = done; });
+
+  let lastId = 0;
+  const waiting = new Map();
+  const send = (method, params = {}) => new Promise((done, fail) => {
+    waiting.set(++lastId, { done, fail });
+    socket.send(JSON.stringify({ id: lastId, method, params }));
+  });
+
+  const page = {
+    server, send,
+    errors: [],          // errors the page reported
+    questions: [],       // text of every "Are you sure?" box
+    answer: true,        // what to reply to them
+
+    async run(code) {
+      const { result, exceptionDetails } = await send('Runtime.evaluate',
+        { expression: code, awaitPromise: true, returnByValue: true });
+      if (exceptionDetails) {
+        throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+      }
+      return result.value;
+    },
+    // Wait until some code in the page is true.
+    async until(code, ms = 8000) {
+      for (const end = Date.now() + ms; Date.now() < end; await wait(25)) {
+        if (await page.run(code).catch(() => false)) return;
+      }
+      throw new Error(`Waited too long for: ${code}`);
+    },
+    async load(url = server.url) {
+      await send('Page.navigate', { url: 'about:blank' });
+      await send('Page.navigate', { url });
+      await ready();
+    },
+    async reload() {
+      await page.run('window.isOldPage = true');
+      await send('Page.reload');
+      await page.until('!window.isOldPage');
+      await ready();
+    },
+    skipSplash: () => page.until("!document.getElementById('splash')"),
+    size: (width, height) => send('Emulation.setDeviceMetricsOverride',
+      { width, height, deviceScaleFactor: 1, mobile: false }),
+    // Pretend the device has a setting, such as { 'prefers-color-scheme': 'dark' }.
+    device: options => send('Emulation.setEmulatedMedia',
+      { features: Object.entries(options).map(([name, value]) => ({ name, value })) }),
+    async mouse(selector, ...types) {
+      const [x, y] = await page.run(`(() => {
+        const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+        return [box.x + box.width / 2, box.y + box.height / 2];
+      })()`);
+      for (const type of types) {
+        await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      }
+    },
+    click: selector => page.mouse(selector, 'mousePressed', 'mouseReleased'),
+    async press(key, code) {
+      const text = key === 'Enter' ? '\r' : undefined;
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, text });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code });
+    },
+    async drop(...columns) {
+      for (const column of columns) await page.click(`.column:nth-child(${column + 1})`);
+    },
+    // Start a new game from the home screen, like a player would.
+    async start({ mode = 'friend', level = '1', first = 'red' } = {}) {
+      if (await page.run('homeEl.hidden')) {
+        await page.click('#home-button');
+        await page.until('!homeEl.hidden');
+      }
+      await page.run(`choices.mode.value = '${mode}'; choices.level.value = '${level}';
+        choices.first.value = '${first}'; setupEl.dispatchEvent(new Event('change'))`);
+      await page.click('#start');
+      await page.until('!gameEl.hidden');
+    },
+    // Set up a board directly: settings, who starts, and the columns played.
+    board: (settings, starter, columns) => page.run(`settings = ${JSON.stringify(settings)};
+      starter = '${starter}'; clearBoard(); ${JSON.stringify(columns)}.forEach(place); show('game')`),
+    state: () => page.run(`(() => {
+      const text = id => document.getElementById(id).textContent;
+      return {
+        ...settings, starter, player, sound, moves: moves.length,
+        screen: homeEl.hidden ? 'game' : 'home',
+        status: text('status'), button: text('restart'),
+        score: [text('red-score'), text('yellow-score'), text('draw-score')].join('-'),
+        discs: document.querySelectorAll('.cell.red, .cell.yellow').length,
+        winning: document.querySelectorAll('.cell.win').length,
+        canContinue: !document.getElementById('continue').hidden,
+      };
+    })()`),
+    async close() {
+      send('Browser.close').catch(() => {});
+      const closed = await Promise.race([new Promise(done => browser.once('exit', () => done(true))), wait(5000)]);
+      if (!closed) browser.kill();
+      socket.close();
+      await server.stop();
+      // Windows can keep files locked for a moment after the browser closes.
+      try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* temp folder */ }
+    },
+  };
+
+  async function ready() {
+    await send('Page.bringToFront');  // hidden pages get slow timers
+    await page.until("location.href !== 'about:blank' && document.readyState === 'complete'");
+  }
+
+  socket.onmessage = event => {
+    const { id, result, error, method, params } = JSON.parse(event.data);
+    if (method === 'Runtime.exceptionThrown') page.errors.push(params.exceptionDetails.exception?.description);
+    if (method === 'Page.javascriptDialogOpening') {
+      page.questions.push(params.message);
+      send('Page.handleJavaScriptDialog', { accept: page.answer });
+    }
+    if (!waiting.has(id)) return;
+    const { done, fail } = waiting.get(id);
+    waiting.delete(id);
+    if (error) fail(new Error(error.message)); else done(result);
+  };
+
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await page.size(900, 760);
+  await page.load();
+  return page;
+}

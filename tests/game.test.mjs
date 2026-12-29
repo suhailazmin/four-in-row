@@ -1,0 +1,142 @@
+// Rules, scores and saved games.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { openGame, wait } from './browser.mjs';
+
+let page;
+before(async () => { page = await openGame(); await page.skipSplash(); });
+after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
+
+const RED_WINS = [0, 1, 0, 1, 0, 1, 0];
+
+test('turns switch, and a win is scored once, even after a refresh', async () => {
+  await page.start();
+  await page.drop(0);
+  assert.equal((await page.state()).status, "Yellow's turn");
+  await page.drop(...RED_WINS.slice(1));
+  await page.reload();
+  const state = await page.state();
+  assert.equal(state.status, 'Red wins!');
+  assert.equal(state.winning, 4);
+  assert.equal(state.score, '1-0-0');
+  assert.equal(state.button, 'Play again');
+});
+
+test('every direction can win', async () => {
+  for (const [name, columns] of Object.entries({
+    across: [0, 0, 1, 1, 2, 2, 3],
+    down: RED_WINS,
+    'diagonal up': [0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3],
+    'diagonal down': [6, 5, 5, 4, 4, 3, 4, 3, 3, 0, 3],
+  })) {
+    await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', columns);
+    const state = await page.state();
+    assert.equal(state.moves, columns.length, name);
+    assert.equal(state.status, 'Red wins!', name);
+  }
+});
+
+test('three in a row is not a win, and a full column takes no more discs', async () => {
+  await page.start();
+  await page.drop(0, 0, 1, 1, 2);
+  assert.equal((await page.state()).winning, 0);
+  await page.start();
+  await page.drop(6, 6, 6, 6, 6, 6, 6);
+  assert.equal((await page.state()).moves, 6);
+});
+
+test('a full board is a draw', async () => {
+  await page.start();
+  const before = (await page.state()).score;
+  assert.equal(before, '1-0-0');
+  const columns = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 2, 3, 2, 3, 3, 2, 2, 3, 2, 3, 3, 2,
+    4, 5, 4, 5, 5, 4, 4, 5, 4, 5, 5, 4, 6, 6, 6, 6, 6, 6];
+  await page.run(`${JSON.stringify(columns)}.forEach(play)`);
+  await page.reload();
+  const state = await page.state();
+  assert.equal(state.moves, 42);
+  assert.equal(state.status, "It's a draw!");
+  assert.equal(state.score, '1-0-1');
+});
+
+test('"Take turns" swaps only after a finished game', async () => {
+  await page.board({ mode: 'friend', level: '1', first: 'alternate' }, 'red', RED_WINS);
+  await page.click('#restart');
+  assert.equal((await page.state()).player, 'yellow');
+  await page.drop(2);
+  await page.click('#restart');
+  assert.equal((await page.state()).player, 'yellow');
+});
+
+test('the computer replies once and ignores clicks while it thinks', async () => {
+  await page.start({ mode: 'computer', level: '5' });
+  await page.drop(3, 3);
+  await wait(500);
+  await page.drop(3);
+  await page.until('moves.length >= 2');
+  await wait(300);
+  const state = await page.state();
+  assert.equal(state.moves, 2);
+  assert.equal(state.status, 'Your turn');
+});
+
+test('the computer can go first, and still moves after a refresh', async () => {
+  await page.start({ mode: 'computer', level: '5', first: 'yellow' });
+  await page.reload();
+  await page.until('moves.length === 1');
+  await wait(600);
+  assert.equal((await page.state()).moves, 1);
+});
+
+test('"New game" cancels the computer\'s move', async () => {
+  await page.start({ mode: 'computer', level: '5' });
+  await page.drop(3);
+  await page.click('#restart');
+  await wait(1800);
+  assert.equal((await page.state()).moves, 0);
+});
+
+test('each level has its own score, and Reset asks first', async () => {
+  const level = n => page.board({ mode: 'computer', level: n, first: 'red' }, 'red', []);
+  await page.run("scores[1].red = 3; scores[2].yellow = 4; scores.friend.red = 1");
+  await level('2');
+  assert.equal((await page.state()).score, '0-4-0');
+  await level('1');
+  page.answer = false;
+  await page.click('#reset-score');
+  assert.equal((await page.state()).score, '3-0-0');
+  assert.match(page.questions.at(-1), /Computer · Beginner/);
+  page.answer = true;
+  await page.click('#reset-score');
+  await page.reload();
+  assert.equal((await page.state()).score, '0-0-0');
+  assert.equal(page.questions.length, 2);
+  await page.click('#reset-score');
+  assert.equal(page.questions.length, 2, 'nothing to reset, so no question');
+  await level('2');
+  assert.equal((await page.state()).score, '0-4-0');
+});
+
+test('a save from the first version still loads', async () => {
+  await page.run(`localStorage.setItem('four-in-a-row', JSON.stringify({
+    mode: 'computer', level: '4', first: 'yellow', starter: 'yellow', moves: [3, 3],
+    scores: { friend: { red: 2, yellow: 1, draw: 0 }, 4: { red: 0, yellow: 7, draw: 0 } } }))`);
+  await page.reload();
+  await page.until('moves.length === 3');
+  const state = await page.state();
+  assert.equal(state.level, '4');
+  assert.equal(state.score, '0-7-0');
+  assert.equal(state.sound, true);
+});
+
+test('damaged saves start a new game', async () => {
+  for (const save of ['{oops', 'null', '5',
+    '{"mode":"x","level":"9","moves":[99,"a"],"scores":{"friend":{"red":-4}},"sound":"x"}']) {
+    await page.run(`localStorage.setItem('four-in-a-row', ${JSON.stringify(save)})`);
+    await page.reload();
+    const state = await page.state();
+    assert.equal(state.moves, 0, save);
+    assert.equal(state.status, "Red's turn", save);
+    assert.equal(state.score, '0-0-0', save);
+  }
+});

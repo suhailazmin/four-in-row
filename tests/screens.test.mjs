@@ -1,0 +1,160 @@
+// Splash, home screen, layout, sound and accessibility.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { openGame, wait } from './browser.mjs';
+
+let page;
+before(async () => { page = await openGame(); });
+after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
+
+const hasSplash = () => page.run("!!document.getElementById('splash')");
+const newVisit = () => page.load();
+const VS_EXPERT = { mode: 'computer', level: '5', first: 'red' };
+
+test('the splash shows on opening, leaves by itself, and not on refresh', async () => {
+  await newVisit();
+  assert.equal(await hasSplash(), true);
+  await page.skipSplash();
+  assert.equal((await page.state()).screen, 'home');
+  await page.reload();
+  assert.equal(await hasSplash(), false);
+  await newVisit();
+  await page.click('#splash');
+  assert.equal(await hasSplash(), false);
+});
+
+test('home choices do nothing until Play, and Continue keeps the old settings', async () => {
+  await page.start(VS_EXPERT);
+  await page.drop(3);
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await wait(1800);
+  let state = await page.state();
+  assert.equal(state.moves, 1, 'the computer waits while you are on the home screen');
+  assert.equal(state.canContinue, true);
+  await page.run("choices.mode.value = 'friend'; setupEl.dispatchEvent(new Event('change'))");
+  await page.click('#continue');
+  await page.until('moves.length === 2');
+  state = await page.state();
+  assert.equal(state.mode, 'computer');
+  assert.equal(state.screen, 'game');
+});
+
+test('refresh stays in the game, and Back goes home', async () => {
+  await page.reload();
+  assert.equal((await page.state()).screen, 'game');
+  await page.run('history.back()');
+  await page.until('!homeEl.hidden');
+  await page.run('history.forward()');
+  await page.until('homeEl.hidden');
+});
+
+test('a finished game cannot be continued', async () => {
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  assert.equal((await page.state()).canContinue, false);
+});
+
+test('both screens fit without scrolling and names are not cut off', async () => {
+  await page.run('for (const key in scores) scores[key] = { red: 88, yellow: 88, draw: 88 }');
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [460, 800],
+    [568, 320], [640, 360], [844, 390], [900, 700], [1280, 720]]) {
+    await page.size(width, height);
+    for (const screen of ['home', 'game']) {
+      await page.board({ mode: 'computer', level: '3', first: 'red' }, 'red', [3, 3]);
+      await page.run(`show('${screen}')`);
+      const { wide, tall, cut } = await page.run(`({
+        wide: document.documentElement.scrollWidth - innerWidth,
+        tall: document.documentElement.scrollHeight - innerHeight,
+        cut: [...document.querySelectorAll('.player span')].some(name => name.scrollWidth > name.clientWidth),
+      })`);
+      assert.ok(wide <= 0, `${screen} ${width}x${height} is ${wide}px too wide`);
+      assert.ok(tall <= 0, `${screen} ${width}x${height} is ${tall}px too tall`);
+      assert.equal(cut, false, `names cut off at ${width}x${height}`);
+    }
+  }
+  await page.size(900, 760);
+});
+
+test('discs have different symbols, and the landing space is previewed', async () => {
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [3, 3]);
+  const image = color => page.run(`getComputedStyle(document.querySelector('.cell.${color}'), '::before').backgroundImage`);
+  assert.match(await image('red'), /svg/);
+  assert.match(await image('yellow'), /svg/);
+  assert.notEqual(await image('red'), await image('yellow'));
+  await page.mouse('.column:nth-child(4)', 'mouseMoved');
+  assert.equal(await page.run(`getComputedStyle(
+    document.querySelector('.column:nth-child(4) .cell:nth-child(4)'), '::before').opacity`), '0.4');
+});
+
+test('dark mode follows the device', async () => {
+  const color = () => page.run('getComputedStyle(document.body).backgroundColor');
+  await page.device({ 'prefers-color-scheme': 'light' });
+  const light = await color();
+  await page.device({ 'prefers-color-scheme': 'dark' });
+  assert.notEqual(await color(), light);
+  await page.device({});
+});
+
+test('sound plays for each result, and the button turns it off and is remembered', async () => {
+  // Count the notes and vibrations instead of listening to them.
+  const listen = () => page.run(`window.notes = 0; window.buzzes = 0;
+    if (!window.realTone) {
+      window.realTone = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () { notes++; return realTone.call(this); };
+      navigator.vibrate = () => { buzzes++; return true; };
+    }`);
+  const friend = { mode: 'friend', level: '1', first: 'red' };
+  const heard = async (settings, starter, columns) => {
+    await page.board(settings, starter, columns.slice(0, -1));
+    await page.run('clearTimeout(timer)');
+    await listen();
+    await page.run(`play(${columns.at(-1)})`);
+    return page.run('[notes, buzzes]');
+  };
+  await page.start();
+  assert.deepEqual(await heard(friend, 'red', [3]), [1, 1], 'a disc');
+  assert.deepEqual(await heard(friend, 'red', [0, 1, 0, 1, 0, 1, 0]), [5, 1], 'a win');
+  assert.deepEqual(await heard(VS_EXPERT, 'yellow', [0, 1, 0, 1, 0, 1, 0]), [4, 1], 'a loss');
+  assert.equal(await page.run('audio.state'), 'running');
+
+  const pressed = () => page.run("document.getElementById('sound').getAttribute('aria-pressed')");
+  assert.equal(await pressed(), 'true');
+  await page.click('#sound');
+  assert.equal(await pressed(), 'false');
+  assert.deepEqual(await heard(friend, 'red', [3]), [0, 0], 'muted');
+  await page.reload();
+  assert.equal((await page.state()).sound, false);
+  await page.click('#sound');
+});
+
+test('the game still works if sound is broken', async () => {
+  await page.start();
+  await page.run("audio = undefined; AudioContext = function () { throw new Error('no sound'); }");
+  await page.drop(3, 4);
+  assert.equal((await page.state()).moves, 2);
+  await page.reload();
+});
+
+test('keyboard players keep their place, and columns are described', async () => {
+  await page.start({ mode: 'computer', level: '1' });
+  await page.run('boardEl.children[2].focus()');
+  await page.press('Enter', 13);
+  await page.until('moves.length === 2');
+  assert.equal(await page.run('[...boardEl.children].indexOf(document.activeElement)'), 2);
+  assert.match(await page.run("boardEl.children[2].getAttribute('aria-label')"), /^Column 3, from bottom: red/);
+  assert.equal(await page.run("document.getElementById('status').getAttribute('role')"), 'status');
+});
+
+test('reduced motion turns every animation off', async () => {
+  await page.device({ 'prefers-reduced-motion': 'reduce' });
+  await newVisit();
+  assert.equal(await page.run('document.getAnimations().length'), 0);
+  await page.skipSplash();
+  await page.start();
+  await page.drop(0, 1, 0, 1, 0, 1, 0);
+  assert.equal((await page.state()).winning, 4);
+  assert.equal(await page.run('document.getAnimations().length'), 0);
+  await page.device({});
+});

@@ -7,21 +7,13 @@ saved in the browser. The game is all in `index.html`: plain HTML, CSS and JavaS
 `manifest.webmanifest`, `sw.js` and `icons/` make it installable and able to work offline.
 
 ## Run and test
-Open `index.html` in a browser. There is no build step and there are no automated tests.
-After a change, check by hand:
-- [ ] Two players: turns switch; a win shows a white ring on the discs and adds one point.
-- [ ] A full board with no winner says "It's a draw!" and adds one draw.
-- [ ] Computer: try levels 1 and 5. Clicks while it is thinking must not play a move.
-- [ ] "New game" or "Home" during the computer's turn cancels its move.
-- [ ] Home: "Continue game" shows only for an unfinished game. The phone's Back button goes home.
-- [ ] First turn: try all three choices. "Take turns" swaps only after a finished game.
-- [ ] Refresh mid-game, on the computer's turn, and after a win: same screen, no splash,
-      the computer still moves, and the win is not counted twice.
-- [ ] Keyboard only: Tab to a column, press Enter or Space. Focus stays on that column
-      after the computer replies, unless the column is full or the game is over.
-- [ ] Phone size (360x640, then held sideways): no scrolling. Check light and dark mode.
-- [ ] Offline: run `python -m http.server`, open http://localhost:8000, stop the server,
-      then refresh. The game must still open. (Opening the file directly skips `sw.js`.)
+Open `index.html` in a browser. There is no build step.
+After a change, run `node --test` (Node 22 or newer, with Chrome or Edge installed). It opens
+the real game in a hidden browser. Add a test in `tests/` for each new feature or fixed bug.
+The tests cannot judge these, so check them by hand:
+- [ ] It looks right in light and dark mode, on a phone and held sideways.
+- [ ] Sounds are pleasant, match the disc landing, and the speaker button stops them.
+- [ ] On a real phone: install it, use the Back button, and open it in airplane mode.
 
 ## Code structure
 - State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
