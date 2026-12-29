@@ -14,6 +14,8 @@ to line up four: across, down or diagonally.
 - Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
 - A hint button that shows a good move, three times per player in each game
 - Statistics for each computer level: win rate, winning streak and best streak
+- Giving up a computer game after the first few moves counts as a loss (the game asks first),
+  so a streak is always fair
 - Choose who goes first, or take turns
 - Separate scores for two-player games and for each computer level
 - Your game, settings and scores are saved in your browser, so you can continue later

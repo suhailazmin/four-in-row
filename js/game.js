@@ -73,19 +73,23 @@ function place(col) {
 
 function play(col) {
   if (!place(col)) return;
-  if (isOver()) countResult();
+  if (isOver()) countResult(winCells ? player : 'draw');
   update();
   if (winCells && !(vsComputer() && player === 'yellow')) celebrate();
   try { playSound(); } catch { /* The game still works without sound. */ }
 }
 
-function countResult() {
-  currentScore()[winCells ? player : 'draw']++;
+// Giving up a computer game that has really started is a loss, or quitting would save a streak.
+const FREE_MOVES = 4;  // discs on the board before that, from both sides together
+const quitIsLoss = () => vsComputer() && !isOver() && moves.length >= FREE_MOVES;
+
+// The result is the winner's color, or 'draw'.
+function countResult(result) {
+  currentScore()[result]++;
   if (!vsComputer()) return;
   const level = stats[settings.level];
-  const won = winCells && player === 'red';
-  level[won ? 'wins' : winCells ? 'losses' : 'draws']++;
-  level.streak = won ? level.streak + 1 : 0;
+  level[{ red: 'wins', yellow: 'losses', draw: 'draws' }[result]]++;
+  level.streak = result === 'red' ? level.streak + 1 : 0;
   level.best = Math.max(level.best, level.streak);
 }
 

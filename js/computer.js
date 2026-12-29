@@ -3,12 +3,13 @@
 // depth: how many moves ahead the computer looks.
 // random: how often it plays a random move instead of thinking.
 // time: the most milliseconds it may think for.
+// varied: picks at random between equally good moves, so one win cannot be copied every time.
 // smart: remembers positions, and always sees a win or a needed block. Only for Expert.
 const LEVELS = {
   1: { depth: 1, random: 0.6, time: 1000 },
   2: { depth: 2, random: 0.25, time: 1000 },
   3: { depth: 4, random: 0.1, time: 1000 },
-  4: { depth: 6, random: 0, time: 1000 },
+  4: { depth: 6, random: 0, time: 1000, varied: true },
   5: { depth: 42, random: 0, time: 1000, smart: true },
 };
 
@@ -57,7 +58,7 @@ function createMemory() {
 }
 
 // Pick a column for yellow. Works on its own copy of the board.
-function chooseMove(grid, { depth: maxDepth, random, time, smart = false }) {
+function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart = false }) {
   const free = Array(COLS).fill(0);  // empty spaces left in each column
   const counts = [new Uint8Array(LINES.length), new Uint8Array(LINES.length)];  // yellow, red
   const deadline = performance.now() + time;
@@ -195,21 +196,27 @@ function chooseMove(grid, { depth: maxDepth, random, time, smart = false }) {
 
   // Look one move ahead, then two, and so on, until the level's limit or time runs out.
   let choice = options[0];
+  let equal = [];  // moves exactly as good as the choice
   try {
     for (let depth = 1; depth <= Math.min(maxDepth, left); depth++) {
       let best = -Infinity, bestCol;
+      const values = [];
       for (const col of options) {
-        const value = tryMove(col, 0, depth, best, Infinity);
+        // "best - 1" also gives the true value of a move that is only as good as the best.
+        const value = tryMove(col, 0, depth, varied ? best - 1 : best, Infinity);
+        values[col] = value;
         if (value > best) { best = value; bestCol = col; }
       }
       choice = bestCol;
+      equal = [];
       if (Math.abs(best) >= WIN) break;  // the result is already certain
+      if (varied) equal = options.filter(col => values[col] === best);
       options = [choice, ...options.filter(c => c !== choice)];  // try the best one first
     }
   } catch (error) {
     if (error !== OUT_OF_TIME) throw error;
   }
-  return choice;
+  return equal.length > 0 ? equal[Math.floor(Math.random() * equal.length)] : choice;
 }
 const OUT_OF_TIME = Symbol('out of time');
 

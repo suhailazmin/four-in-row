@@ -43,6 +43,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - In every disc set the two pictures must differ in shape, not only in colour.
 - After a win, `player` stays as the winner. Scoring and `statusText` depend on it.
 - `load` must use `place`, not `play`, or finished games are scored again on each refresh.
+- Before replacing a game, call `leaveGame`, and before `settings` change: giving up is a loss.
 - `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.
 - On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.
 - `game.js` and `computer.js` also run in the worker, so they must not use the page when loading.

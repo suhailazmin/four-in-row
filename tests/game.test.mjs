@@ -141,6 +141,48 @@ test('statistics count wins, losses, draws and streaks, for computer games only'
   assert.deepEqual(await page.run('stats[3]'), expected, 'kept after Reset and a refresh');
 });
 
+test('giving up a computer game counts as a loss, but asks first', async () => {
+  const level2 = { mode: 'computer', level: '2', first: 'red' };
+  const setUp = async (settings, columns) => {
+    await page.board(settings, 'red', columns);
+    await page.run('stats[2] = { wins: 3, losses: 0, draws: 0, streak: 3, best: 3 }; scores[2] = { red: 3, yellow: 0, draw: 0 }; draw()');
+    page.questions.length = 0;
+  };
+  const lost = { wins: 3, losses: 1, draws: 0, streak: 0, best: 3 };
+
+  await setUp(level2, [0, 1, 2, 3]);
+  page.answer = false;
+  await page.click('#restart');
+  assert.match(page.questions[0], /Novice.*counts as a loss/);
+  assert.equal((await page.state()).moves, 4, 'keep playing');
+  assert.equal(await page.run('stats[2].streak'), 3);
+  page.answer = true;
+  await page.click('#restart');
+  assert.equal((await page.state()).moves, 0);
+  assert.equal((await page.state()).score, '3-1-0');
+  await page.reload();
+  assert.deepEqual(await page.run('stats[2]'), lost, 'kept after a refresh');
+
+  // "Play" on the home screen, with another level chosen: the loss belongs to the old level.
+  await setUp(level2, [0, 1, 2, 3]);
+  const level3 = await page.run('stats[3]');
+  await page.start({ mode: 'computer', level: '3' });
+  assert.equal(page.questions.length, 1);
+  assert.deepEqual(await page.run('stats[2]'), lost);
+  assert.deepEqual(await page.run('stats[3]'), level3);
+
+  // No question at the very start, after the game, or with two players.
+  for (const [settings, columns] of [[level2, [0, 1]], [level2, RED_WINS],
+    [{ ...level2, mode: 'friend' }, [0, 1, 2, 3]]]) {
+    await setUp(settings, columns);
+    await page.click('#restart');
+    assert.equal((await page.state()).moves, 0);
+    assert.equal(page.questions.length, 0);
+    assert.equal(await page.run('stats[2].streak'), 3);
+  }
+  await page.run('for (const key in scores) scores[key] = { red: 0, yellow: 0, draw: 0 }; save()');
+});
+
 test('a save from the first version still loads', async () => {
   await page.run(`localStorage.setItem('four-in-a-row', JSON.stringify({
     mode: 'computer', level: '4', first: 'yellow', starter: 'yellow', moves: [3, 3],

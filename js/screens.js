@@ -55,6 +55,14 @@ function openGame() {
   focusTitle();
 }
 
+// Before a new game replaces this one. Returns false if the player wants to keep playing.
+function leaveGame() {
+  if (!quitIsLoss()) return true;
+  if (!confirm(`Give up your game against ${gameName()}? It counts as a loss.`)) return false;
+  countResult('yellow');
+  return true;
+}
+
 function statusText() {
   if (winCells && vsComputer()) return player === 'red' ? 'You win!' : 'Computer wins!';
   if (isOver() && !winCells) return "It's a draw!";
@@ -151,7 +159,7 @@ for (let c = 0; c < COLS; c++) {
   column.addEventListener('click', () => { if (!isComputerTurn()) play(c); });
   boardEl.append(column);
 }
-document.getElementById('restart').addEventListener('click', newGame);
+document.getElementById('restart').addEventListener('click', () => { if (leaveGame()) newGame(); });
 document.getElementById('hint').addEventListener('click', askHint);
 document.getElementById('home-button').addEventListener('click', () => history.back());
 document.getElementById('continue').addEventListener('click', openGame);
@@ -191,6 +199,7 @@ for (const color in names) {
 }
 setupEl.addEventListener('submit', event => {
   event.preventDefault();
+  if (!leaveGame()) return;  // before the settings change: the loss belongs to the old level
   settings = { mode: choices.mode.value, level: choices.level.value, first: choices.first.value };
   newGame();
   openGame();

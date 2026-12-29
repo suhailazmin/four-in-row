@@ -68,9 +68,24 @@ test('level 5 beats level 4', async t => {
   // depth and fixed first moves, so the result never varies.
   const openings = Array.from({ length: 14 }, (_, i) => [i % 7, (i * 3 + (i > 6)) % 7]);
   const points = await page.run(
-    `match({ ...LEVELS[5], depth: 9, time: 1e9 }, { ...LEVELS[4], time: 1e9 }, 28, ${JSON.stringify(openings)})`);
+    `match({ ...LEVELS[5], depth: 9, time: 1e9 }, { ...LEVELS[4], varied: false, time: 1e9 }, 28, ${JSON.stringify(openings)})`);
   t.diagnostic(`${Math.round(points * 100)}% of the points`);
   assert.ok(points > 0.6, `only ${points}`);
+});
+
+test('level 4 does not always repeat the same game', async () => {
+  const games = await page.run(`Array.from({ length: 12 }, () => {
+    grid = emptyGrid();
+    const replies = [];
+    for (const col of [3, 2, 4, 0]) {  // always the same moves for red
+      addDisc(grid, col, 'red');
+      const reply = chooseMove(grid, LEVELS[4]);
+      if (findWin(addDisc(grid, reply, 'yellow'), reply)) break;
+      replies.push(reply);
+    }
+    return replies.join('');
+  })`);
+  assert.ok(new Set(games).size > 1, `always ${games[0]}`);
 });
 
 test('level 5 stops after about a second', async () => {
