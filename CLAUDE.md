@@ -48,6 +48,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - A replay must not change `grid`, `moves` or `player`, or the finished game is saved wrong.
 - Before replacing a game, call `leaveGame`, and before `settings` change: giving up is a loss.
 - `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.
+- Touch does not use `click`: `touchend` drops the disc in the `aim` column and stops the click.
 - On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.
 - `game.js` and `computer.js` also run in the worker, so they must not use the page when loading.
 - Opened from a folder, workers are blocked: `think` then freezes the page for up to 1 second.

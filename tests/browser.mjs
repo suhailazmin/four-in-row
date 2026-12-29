@@ -132,6 +132,18 @@ export async function openGame() {
         await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
       }
     },
+    // One finger on the screen: 'touchStart', 'touchMove' or 'touchEnd', at the middle of an element.
+    async finger(type, selector, ...others) {
+      const touchPoints = [];
+      for (const [id, name] of [selector, ...others].filter(Boolean).entries()) {
+        const [x, y] = await page.run(`(() => {
+          const box = document.querySelector(${JSON.stringify(name)}).getBoundingClientRect();
+          return [box.x + box.width / 2, box.y + box.height / 2];
+        })()`);
+        touchPoints.push({ x, y, id });
+      }
+      await send('Input.dispatchTouchEvent', { type, touchPoints });
+    },
     click: selector => page.mouse(selector, 'mousePressed', 'mouseReleased'),
     async press(key, code) {
       const text = key === 'Enter' ? '\r' : undefined;

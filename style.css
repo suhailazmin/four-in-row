@@ -174,7 +174,9 @@ button:not(.column):active { transform: scale(.97); }
   display: grid; grid-template-columns: repeat(7, 1fr);
   padding: 8px; border-radius: 16px; background: var(--board);
   box-shadow: 0 6px 0 var(--edge); margin-bottom: 6px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;  /* a finger can rest here to aim */
 }
+#board, .column { touch-action: pinch-zoom; }  /* sliding aims, and must not scroll the page */
 .column {
   display: flex; flex-direction: column; padding: 0;
   border: 0; border-radius: 10px; background: none; cursor: pointer;
@@ -184,8 +186,10 @@ button:not(.column):active { transform: scale(.97); }
 .column.hint .next::before { background: var(--turn); opacity: .6; }
 @keyframes hint { 50% { background: #ffffff90; } }
 @media (prefers-reduced-motion: reduce) { .column.hint { animation: none; } }
-.column:active:enabled:not([aria-disabled="true"]) { background: #ffffff30; }
+.column.aim { background: #ffffff50; }
+.column.aim .next::before { background: var(--turn); opacity: .6; }
 .column:disabled, .column[aria-disabled="true"] { cursor: default; }
+.column:disabled { pointer-events: none; }  /* a finger can start on a full column too */
 @media (hover: hover) { .column:hover:enabled:not([aria-disabled="true"]) { background: #ffffff30; } }
 
 .cell {

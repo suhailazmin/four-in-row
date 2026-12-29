@@ -18,6 +18,7 @@ function show(screen) {
   stopThinking();
   if (hint === 'thinking') hint = null;
   replay = null;
+  stopAiming();
   itemsEl.close();
   statsEl.close();
   homeEl.hidden = screen !== 'home';
@@ -207,6 +208,46 @@ for (let c = 0; c < COLS; c++) {
   column.addEventListener('click', () => { if (!isComputerTurn()) play(c); });
   boardEl.append(column);
 }
+
+// ----- Aiming with a finger -----
+
+// Touch the board to see where the disc lands, slide to another column, and lift to drop it.
+// Sliding off the board cancels. A mouse and screen readers use the click above instead.
+let aim = null;  // the column under the finger, or null
+let isAiming = false;  // false after a second finger, so zooming never drops a disc
+
+function showAim(col) {
+  aim = col === null || isOver() || isComputerTurn() || grid[0][col] ? null : col;
+  [...boardEl.children].forEach((column, c) => column.classList.toggle('aim', c === aim));
+}
+
+function stopAiming() {
+  isAiming = false;
+  showAim(null);
+}
+
+function followFinger(event) {
+  const { clientX: x, clientY: y } = event.touches[0];
+  const col = [...boardEl.children].findIndex(column => {
+    const box = column.getBoundingClientRect();
+    return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+  });
+  showAim(isAiming && col >= 0 ? col : null);
+}
+
+boardEl.addEventListener('touchstart', event => {
+  isAiming = event.touches.length === 1;
+  followFinger(event);
+});
+boardEl.addEventListener('touchmove', followFinger);
+boardEl.addEventListener('touchcancel', stopAiming);
+boardEl.addEventListener('touchend', event => {
+  if (event.cancelable) event.preventDefault();  // no click after this, or two discs would drop
+  const col = aim;
+  stopAiming();
+  if (col !== null && !isComputerTurn()) play(col);
+});
+
 // Keyboard: 1 to 7 drops a disc, and the left and right arrows move between the columns.
 addEventListener('keydown', event => {
   if (gameEl.hidden || document.querySelector('dialog[open]') || event.ctrlKey || event.altKey || event.metaKey) return;

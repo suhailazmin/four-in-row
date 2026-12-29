@@ -337,6 +337,66 @@ test('the win message is not cut off at the bottom', async () => {
   assert.equal(await page.run('getComputedStyle(statusEl).overflowY'), 'visible');
 });
 
+test('a finger can aim before dropping', async () => {
+  const column = n => `.column:nth-child(${n + 1})`;
+  const aimed = () => page.run("[...boardEl.children].flatMap((column, c) => column.classList.contains('aim') ? c : []).join()");
+  const played = () => page.run('moves.join()');
+  const friend = { mode: 'friend', level: '1', first: 'red' };
+  await page.board(friend, 'red', []);
+
+  // Slide from one column to another: only the last one gets a disc, and only when lifting.
+  await page.finger('touchStart', column(1));
+  assert.equal(await aimed(), '1');
+  await page.finger('touchMove', column(4));
+  assert.equal(await aimed(), '4');
+  assert.equal(await page.run("getComputedStyle(document.querySelector('.column.aim .next'), '::before').opacity"), '0.6');
+  assert.equal(await played(), '');
+  await page.finger('touchEnd');
+  assert.equal(await aimed(), '');
+  assert.equal(await played(), '4');
+
+  // A quick tap drops one disc, not two.
+  await page.finger('touchStart', column(2));
+  await page.finger('touchEnd');
+  await wait(400);
+  assert.equal(await played(), '4,2');
+
+  // Sliding off the board cancels, and so does a second finger, even after one is lifted.
+  await page.finger('touchStart', column(3));
+  await page.finger('touchMove', '#status');
+  assert.equal(await aimed(), '');
+  await page.finger('touchEnd');
+  await page.finger('touchStart', column(3));
+  await page.finger('touchStart', column(3), column(5));
+  await page.finger('touchEnd', column(3));
+  await page.finger('touchMove', column(1));
+  assert.equal(await aimed(), '');
+  await page.finger('touchEnd');
+  assert.equal(await played(), '4,2');
+
+  // A full column cannot be chosen, but the finger can start there.
+  await page.board(friend, 'red', [0, 0, 0, 0, 0, 0]);
+  await page.finger('touchStart', column(0));
+  assert.equal(await aimed(), '');
+  await page.finger('touchMove', column(1));
+  assert.equal(await aimed(), '1');
+  await page.finger('touchEnd');
+  assert.equal(await played(), '0,0,0,0,0,0,1');
+
+  // Not on the computer's turn, and leaving the game cancels.
+  await page.board({ ...friend, mode: 'computer' }, 'yellow', []);
+  await page.run('stopThinking()');
+  await page.finger('touchStart', column(3));
+  assert.equal(await aimed(), '');
+  await page.finger('touchEnd');
+  assert.equal(await played(), '');
+  await page.board(friend, 'red', []);
+  await page.finger('touchStart', column(3));
+  await page.run("show('home'); show('game')");
+  await page.finger('touchEnd');
+  assert.equal(await played(), '');
+});
+
 test('dark mode follows the device', async () => {
   const color = () => page.run('getComputedStyle(document.body).backgroundColor');
   await page.device({ 'prefers-color-scheme': 'light' });
