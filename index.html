@@ -12,19 +12,65 @@
 <style>
   :root { --red: #e5484d; --yellow: #f5c518; --board: #2457c5; --page: #eef2fa; --ink: #18223a; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; min-height: 100vh; padding: 16px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
     background: var(--page); color: var(--ink); font-family: system-ui, sans-serif;
   }
-  h1 { margin: 0; font-size: 1.8rem; }
+  h1 { margin: 0; font-size: 1.8rem; outline: none; }
+  section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+  .logo {
+    width: 104px; padding: 16px; border-radius: 24px; background: var(--board);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .logo span { aspect-ratio: 1; border-radius: 50%; background: var(--red); }
+  .logo span:nth-child(2), .logo span:nth-child(3) { background: var(--yellow); }
+
+  #splash {
+    position: fixed; inset: 0; z-index: 1; background: var(--board); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    font-size: 1.8rem; font-weight: 700; animation: fade .3s 1.1s forwards;
+  }
+  #splash .logo { width: 152px; }
+  #splash .logo span { animation: splash-drop .35s ease-in backwards; }
+  #splash .logo span:nth-child(4) { animation-delay: .12s; }
+  #splash .logo span:nth-child(1) { animation-delay: .24s; }
+  #splash .logo span:nth-child(2) { animation-delay: .36s; }
+  @keyframes splash-drop { from { transform: translateY(-70vh); } }
+  @keyframes fade { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #splash, #splash .logo span { animation: none; } }
+
+  button {
+    padding: 10px 22px; border: 1px solid var(--ink); border-radius: 10px;
+    background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+
+  #setup { width: min(100%, 360px); display: flex; flex-direction: column; gap: 14px; }
+  #setup fieldset { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #setup legend { padding: 0 0 8px; font-weight: 600; }
+  #setup fieldset label {
+    display: flex; align-items: center; gap: 8px; padding: 14px 12px;
+    border: 2px solid #c3cde4; border-radius: 12px; background: #fff; cursor: pointer;
+  }
+  #setup fieldset label:has(:checked) { border-color: var(--board); }
+  #setup input { width: 18px; height: 18px; margin: 0; accent-color: var(--board); }
+  .choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+  .choice select { width: 60%; }
+  #setup button { padding: 14px; font-size: 1.1rem; }
+  #continue { background: var(--board); border-color: var(--board); }
+  #continue span { display: block; font-size: .85rem; font-weight: 400; }
+
+  #top { width: min(100%, 520px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #top h1 { font-size: 1.15rem; }
   #status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.15rem; font-weight: 600; }
   #dot { width: 20px; height: 20px; border-radius: 50%; }
   #dot.red, .cell.red::before { background: var(--red); }
   #dot.yellow, .cell.yellow::before { background: var(--yellow); }
 
   #board {
-    width: min(100%, 520px, max(260px, (100vh - 290px) * 7 / 6));
+    width: min(100%, 520px, max(260px, (100vh - 245px) * 7 / 6));
     display: grid; grid-template-columns: repeat(7, 1fr);
     padding: 8px; border-radius: 16px; background: var(--board);
   }
@@ -46,9 +92,6 @@
   @keyframes drop { from { transform: translateY(calc(var(--fall) * -125%)); } }
   @media (prefers-reduced-motion: reduce) { .cell.new::before { animation: none; } }
 
-  #options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; }
-  #options label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-  #options label[hidden] { display: none; }
   select {
     padding: 8px 10px; border: 1px solid #8794b3; border-radius: 10px;
     background: #fff; color: var(--ink); font: inherit; font-weight: 400;
@@ -56,55 +99,69 @@
 
   #score { margin: 0; }
   #buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-  #buttons button {
-    padding: 10px 22px; border: 1px solid var(--ink); border-radius: 10px;
-    background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
-  }
-  #buttons #reset-score { background: none; color: var(--ink); }
+  #home-button, #reset-score { background: none; color: var(--ink); }
+  #home-button { padding: 8px 14px; }
 </style>
 </head>
 <body>
-  <h1>Four in a Row</h1>
-  <div id="options">
-    <label>Mode
-      <select id="mode" autocomplete="off">
-        <option value="friend">Two players</option>
-        <option value="computer">Play against computer</option>
-      </select>
-    </label>
-    <label id="level-label" hidden>Level
-      <select id="level" autocomplete="off">
-        <option value="1">1. Beginner</option>
-        <option value="2">2. Novice</option>
-        <option value="3">3. Intermediate</option>
-        <option value="4">4. Advanced</option>
-        <option value="5">5. Expert</option>
-      </select>
-    </label>
-    <label>First turn
-      <select id="first" autocomplete="off">
-        <option value="red">Red</option>
-        <option value="yellow">Yellow</option>
-        <option value="alternate">Take turns</option>
-      </select>
-    </label>
+  <div id="splash" aria-hidden="true">
+    <div class="logo"><span></span><span></span><span></span><span></span></div>
+    Four in a Row
   </div>
-  <p id="status" role="status"><span id="dot"></span><span id="message"></span></p>
-  <div id="board"></div>
-  <p id="score"></p>
-  <div id="buttons">
-    <button id="restart">New game</button>
-    <button id="reset-score">Reset score</button>
-  </div>
+
+  <section id="home">
+    <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <h1 tabindex="-1">Four in a Row</h1>
+    <form id="setup" autocomplete="off">
+      <button type="button" id="continue">Continue game <span id="continue-info"></span></button>
+      <fieldset>
+        <legend>New game</legend>
+        <label><input type="radio" name="mode" value="friend" checked>Two players</label>
+        <label><input type="radio" name="mode" value="computer">Computer</label>
+      </fieldset>
+      <label class="choice" id="level-label" hidden>Level
+        <select name="level">
+          <option value="1">1. Beginner</option>
+          <option value="2">2. Novice</option>
+          <option value="3">3. Intermediate</option>
+          <option value="4">4. Advanced</option>
+          <option value="5">5. Expert</option>
+        </select>
+      </label>
+      <label class="choice">First turn
+        <select name="first">
+          <option value="red">Red</option>
+          <option value="yellow">Yellow</option>
+          <option value="alternate">Take turns</option>
+        </select>
+      </label>
+      <button id="start">Play</button>
+    </form>
+  </section>
+
+  <section id="game" hidden>
+    <div id="top">
+      <button id="home-button">Home</button>
+      <h1 id="game-name" tabindex="-1"></h1>
+    </div>
+    <p id="status" role="status"><span id="dot"></span><span id="message"></span></p>
+    <div id="board"></div>
+    <p id="score"></p>
+    <div id="buttons">
+      <button id="restart">New game</button>
+      <button id="reset-score">Reset score</button>
+    </div>
+  </section>
 
 <script>
   const ROWS = 6, COLS = 7;
   const boardEl = document.getElementById('board');
   const dotEl = document.getElementById('dot');
   const messageEl = document.getElementById('message');
-  const modeEl = document.getElementById('mode');
-  const levelEl = document.getElementById('level');
-  const firstEl = document.getElementById('first');
+  const homeEl = document.getElementById('home');
+  const gameEl = document.getElementById('game');
+  const setupEl = document.getElementById('setup');
+  const choices = setupEl.elements;  // choices.mode, choices.level and choices.first
   const scoreEl = document.getElementById('score');
 
   // depth: how many moves ahead the computer looks.
@@ -118,6 +175,9 @@
     5: { depth: 42, random: 0, time: 1000 },
   };
 
+  // Settings of the current game. The choices on the home screen only count after "Play".
+  let settings = { mode: 'friend', level: '1', first: 'red' };
+
   let grid;      // grid[row][col] is null, 'red' or 'yellow'. Row 0 is the top.
   let player;    // whose turn it is
   let winCells;  // the winning discs, or null
@@ -129,10 +189,10 @@
   // One score for two-player games and one for each computer level.
   const scores = {};
   for (const key of ['friend', 1, 2, 3, 4, 5]) scores[key] = { red: 0, yellow: 0, draw: 0 };
-  const currentScore = () => scores[vsComputer() ? levelEl.value : 'friend'];
+  const currentScore = () => scores[vsComputer() ? settings.level : 'friend'];
 
   // In computer mode you are red and the computer is yellow.
-  const vsComputer = () => modeEl.value === 'computer';
+  const vsComputer = () => settings.mode === 'computer';
   const isOver = () => Boolean(winCells) || moves.length === ROWS * COLS;
   const isComputerTurn = () => vsComputer() && player === 'yellow' && !isOver();
 
@@ -149,7 +209,7 @@
 
   function newGame() {
     // "Take turns" swaps only after a finished game, so restarting keeps the same starter.
-    if (firstEl.value !== 'alternate') starter = firstEl.value;
+    if (settings.first !== 'alternate') starter = settings.first;
     else if (isOver()) starter = other(starter);
     clearBoard();
     update();
@@ -179,13 +239,14 @@
 
   // Save, show the board, and let the computer move if it is its turn.
   function update() {
+    clearTimeout(timer);
     save();
     draw();
     if (isComputerTurn()) {
       // Let your disc finish dropping, then think. The second short wait means
       // clicks made while the computer was thinking are ignored, not played.
       timer = setTimeout(() => {
-        const choice = chooseMove(grid, LEVELS[levelEl.value]);
+        const choice = chooseMove(grid, LEVELS[settings.level]);
         timer = setTimeout(() => play(choice), 30);
       }, 450);
     }
@@ -198,7 +259,7 @@
   function save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        mode: modeEl.value, level: levelEl.value, first: firstEl.value, starter, moves, scores,
+        ...settings, starter, moves, scores,
       }));
     } catch { /* Saving is blocked or full: the game still works. */ }
   }
@@ -209,9 +270,9 @@
     try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { /* use a new game */ }
     saved = saved || {};
 
-    if (['friend', 'computer'].includes(saved.mode)) modeEl.value = saved.mode;
-    if (LEVELS[saved.level]) levelEl.value = saved.level;
-    if (['red', 'yellow', 'alternate'].includes(saved.first)) firstEl.value = saved.first;
+    if (['friend', 'computer'].includes(saved.mode)) settings.mode = saved.mode;
+    if (LEVELS[saved.level]) settings.level = String(saved.level);
+    if (['red', 'yellow', 'alternate'].includes(saved.first)) settings.first = saved.first;
     if (['red', 'yellow'].includes(saved.starter)) starter = saved.starter;
     for (const key in scores) for (const result in scores[key]) {
       const value = saved.scores?.[key]?.[result];
@@ -225,8 +286,46 @@
         if (!Number.isInteger(col) || col < 0 || col >= COLS || !place(col)) break;
       }
     }
-    lastMove = null;  // do not drop the last disc again
-    update();
+  }
+
+  // ----- Home and game screens -----
+
+  const gameName = () => vsComputer()
+    ? `Computer · ${choices.level.options[settings.level - 1].text.slice(3)}` : 'Two players';
+
+  // Show 'home' or 'game'. The computer only plays while the game is on screen.
+  function show(screen) {
+    clearTimeout(timer);
+    homeEl.hidden = screen !== 'home';
+    gameEl.hidden = screen !== 'game';
+    if (screen === 'game') {
+      lastMove = null;  // do not drop the last disc again
+      update();
+    } else {
+      choices.mode.value = settings.mode;
+      choices.level.value = settings.level;
+      choices.first.value = settings.first;
+      document.getElementById('continue').hidden = moves.length === 0 || isOver();
+      document.getElementById('continue-info').textContent = gameName();
+      drawChoices();
+    }
+  }
+
+  function drawChoices() {
+    const computer = choices.mode.value === 'computer';
+    document.getElementById('level-label').hidden = !computer;
+    choices.first.options[0].textContent = computer ? 'You' : 'Red';
+    choices.first.options[1].textContent = computer ? 'Computer' : 'Yellow';
+  }
+
+  // Move keyboard and screen reader users to the top of the new screen.
+  const focusTitle = () => (gameEl.hidden ? homeEl : gameEl).querySelector('h1').focus();
+
+  // The game is a step in the browser history, so the phone's Back button returns home.
+  function openGame() {
+    history.pushState({ screen: 'game' }, '');
+    show('game');
+    focusTitle();
   }
 
   // Look for a line of four or more through the disc just played.
@@ -359,9 +458,7 @@
     const { red, yellow, draw: draws } = currentScore();
     const [redName, yellowName] = vsComputer() ? ['You', 'Computer'] : ['Red', 'Yellow'];
     scoreEl.textContent = `Score: ${redName} ${red} · ${yellowName} ${yellow} · Draws ${draws}`;
-    firstEl.options[0].textContent = redName;
-    firstEl.options[1].textContent = yellowName;
-    document.getElementById('level-label').hidden = !vsComputer();
+    document.getElementById('game-name').textContent = gameName();
     dotEl.className = player;
     dotEl.hidden = isDraw;
 
@@ -389,13 +486,35 @@
     boardEl.append(column);
   }
   document.getElementById('restart').addEventListener('click', newGame);
-  for (const el of [modeEl, levelEl, firstEl]) el.addEventListener('change', newGame);
+  document.getElementById('home-button').addEventListener('click', () => history.back());
+  document.getElementById('continue').addEventListener('click', openGame);
+  setupEl.addEventListener('change', drawChoices);
+  setupEl.addEventListener('submit', event => {
+    event.preventDefault();
+    settings = { mode: choices.mode.value, level: choices.level.value, first: choices.first.value };
+    newGame();
+    openGame();
+  });
+  addEventListener('popstate', event => {
+    show(event.state?.screen || 'home');
+    focusTitle();
+  });
   document.getElementById('reset-score').addEventListener('click', () => {
     Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
     save();
     draw();
   });
   load();
+
+  // A refresh returns to the same screen. The splash shows only when the app is opened.
+  const splashEl = document.getElementById('splash');
+  if (history.state) splashEl.remove();
+  else {
+    history.replaceState({ screen: 'home' }, '');
+    splashEl.addEventListener('click', () => splashEl.remove());
+    setTimeout(() => splashEl.remove(), 1400);
+  }
+  show(history.state.screen);
 
   // Makes the game work offline. Skipped when the file is opened directly from a folder.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
