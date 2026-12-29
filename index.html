@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four in a Row</title>
+<style>
+  :root { --red: #e5484d; --yellow: #f5c518; --board: #2457c5; --page: #eef2fa; --ink: #18223a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: var(--page); color: var(--ink); font-family: system-ui, sans-serif;
+  }
+  h1 { margin: 0; font-size: 1.8rem; }
+  #status { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.15rem; font-weight: 600; }
+  #dot { width: 20px; height: 20px; border-radius: 50%; }
+  #dot.red, .cell.red::before { background: var(--red); }
+  #dot.yellow, .cell.yellow::before { background: var(--yellow); }
+
+  #board {
+    width: min(100%, 520px, max(260px, (100vh - 290px) * 7 / 6));
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    padding: 8px; border-radius: 16px; background: var(--board);
+  }
+  .column {
+    display: flex; flex-direction: column; padding: 0;
+    border: 0; border-radius: 10px; background: none; cursor: pointer;
+  }
+  .column:focus-visible { outline: 3px solid var(--ink); }
+  .column:disabled, .column[aria-disabled="true"] { cursor: default; }
+  @media (hover: hover) { .column:hover:enabled:not([aria-disabled="true"]) { background: #ffffff30; } }
+
+  .cell {
+    width: 80%; aspect-ratio: 1; margin: 10%;
+    border-radius: 50%; background: var(--page); position: relative;
+  }
+  .cell::before { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+  .cell.new::before { animation: drop .35s ease-in; }
+  .cell.win { box-shadow: 0 0 0 4px #fff; }
+  @keyframes drop { from { transform: translateY(calc(var(--fall) * -125%)); } }
+  @media (prefers-reduced-motion: reduce) { .cell.new::before { animation: none; } }
+
+  #options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; }
+  #options label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  #options label[hidden] { display: none; }
+  select {
+    padding: 8px 10px; border: 1px solid #8794b3; border-radius: 10px;
+    background: #fff; color: var(--ink); font: inherit; font-weight: 400;
+  }
+
+  #score { margin: 0; }
+  #buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  #buttons button {
+    padding: 10px 22px; border: 1px solid var(--ink); border-radius: 10px;
+    background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  #buttons #reset-score { background: none; color: var(--ink); }
+</style>
+</head>
+<body>
+  <h1>Four in a Row</h1>
+  <div id="options">
+    <label>Mode
+      <select id="mode" autocomplete="off">
+        <option value="friend">Two players</option>
+        <option value="computer">Play against computer</option>
+      </select>
+    </label>
+    <label id="level-label" hidden>Level
+      <select id="level" autocomplete="off">
+        <option value="1">1. Beginner</option>
+        <option value="2">2. Novice</option>
+        <option value="3">3. Intermediate</option>
+        <option value="4">4. Advanced</option>
+        <option value="5">5. Expert</option>
+      </select>
+    </label>
+    <label>First turn
+      <select id="first" autocomplete="off">
+        <option value="red">Red</option>
+        <option value="yellow">Yellow</option>
+        <option value="alternate">Take turns</option>
+      </select>
+    </label>
+  </div>
+  <p id="status" role="status"><span id="dot"></span><span id="message"></span></p>
+  <div id="board"></div>
+  <p id="score"></p>
+  <div id="buttons">
+    <button id="restart">New game</button>
+    <button id="reset-score">Reset score</button>
+  </div>
+
+<script>
+  const ROWS = 6, COLS = 7;
+  const boardEl = document.getElementById('board');
+  const dotEl = document.getElementById('dot');
+  const messageEl = document.getElementById('message');
+  const modeEl = document.getElementById('mode');
+  const levelEl = document.getElementById('level');
+  const firstEl = document.getElementById('first');
+  const scoreEl = document.getElementById('score');
+
+  // depth: how many moves ahead the computer looks.
+  // random: how often it plays a random move instead of thinking.
+  // time: the most milliseconds it may think for.
+  const LEVELS = {
+    1: { depth: 1, random: 0.6, time: 1000 },
+    2: { depth: 2, random: 0.25, time: 1000 },
+    3: { depth: 4, random: 0.1, time: 1000 },
+    4: { depth: 6, random: 0, time: 1000 },
+    5: { depth: 42, random: 0, time: 1000 },
+  };
+
+  let grid;      // grid[row][col] is null, 'red' or 'yellow'. Row 0 is the top.
+  let player;    // whose turn it is
+  let winCells;  // the winning discs, or null
+  let lastMove;  // [row, col] of the newest disc, or null
+  let moves;     // the columns played so far, in order
+  let starter = 'red';  // who had the first turn in this game
+  let timer;     // the computer's waiting move
+
+  // One score for two-player games and one for each computer level.
+  const scores = {};
+  for (const key of ['friend', 1, 2, 3, 4, 5]) scores[key] = { red: 0, yellow: 0, draw: 0 };
+  const currentScore = () => scores[vsComputer() ? levelEl.value : 'friend'];
+
+  // In computer mode you are red and the computer is yellow.
+  const vsComputer = () => modeEl.value === 'computer';
+  const isOver = () => Boolean(winCells) || moves.length === ROWS * COLS;
+  const isComputerTurn = () => vsComputer() && player === 'yellow' && !isOver();
+
+  const other = color => color === 'red' ? 'yellow' : 'red';
+
+  function clearBoard() {
+    clearTimeout(timer);
+    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    player = starter;
+    winCells = null;
+    lastMove = null;
+    moves = [];
+  }
+
+  function newGame() {
+    // "Take turns" swaps only after a finished game, so restarting keeps the same starter.
+    if (firstEl.value !== 'alternate') starter = firstEl.value;
+    else if (isOver()) starter = other(starter);
+    clearBoard();
+    update();
+  }
+
+  // Drop a disc for the current player. Returns false if the move is not allowed.
+  function place(col) {
+    if (isOver()) return false;
+    // Find the lowest empty space in this column.
+    let row = ROWS - 1;
+    while (row >= 0 && grid[row][col]) row--;
+    if (row < 0) return false;
+
+    grid[row][col] = player;
+    lastMove = [row, col];
+    moves.push(col);
+    winCells = findWin(row, col);
+    if (!winCells) player = other(player);
+    return true;
+  }
+
+  function play(col) {
+    if (!place(col)) return;
+    if (isOver()) currentScore()[winCells ? player : 'draw']++;
+    update();
+  }
+
+  // Save, show the board, and let the computer move if it is its turn.
+  function update() {
+    save();
+    draw();
+    if (isComputerTurn()) {
+      // Let your disc finish dropping, then think. The second short wait means
+      // clicks made while the computer was thinking are ignored, not played.
+      timer = setTimeout(() => {
+        const choice = chooseMove(grid, LEVELS[levelEl.value]);
+        timer = setTimeout(() => play(choice), 30);
+      }, 450);
+    }
+  }
+
+  // ----- Saving in this browser -----
+
+  const SAVE_KEY = 'four-in-a-row';
+
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        mode: modeEl.value, level: levelEl.value, first: firstEl.value, starter, moves, scores,
+      }));
+    } catch { /* Saving is blocked or full: the game still works. */ }
+  }
+
+  // Bring back the saved game. Anything missing or damaged is skipped.
+  function load() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { /* use a new game */ }
+    saved = saved || {};
+
+    if (['friend', 'computer'].includes(saved.mode)) modeEl.value = saved.mode;
+    if (LEVELS[saved.level]) levelEl.value = saved.level;
+    if (['red', 'yellow', 'alternate'].includes(saved.first)) firstEl.value = saved.first;
+    if (['red', 'yellow'].includes(saved.starter)) starter = saved.starter;
+    for (const key in scores) for (const result in scores[key]) {
+      const value = saved.scores?.[key]?.[result];
+      if (Number.isInteger(value) && value >= 0) scores[key][result] = value;
+    }
+
+    // Replay the saved moves to rebuild the board.
+    clearBoard();
+    if (Array.isArray(saved.moves)) {
+      for (const col of saved.moves) {
+        if (!Number.isInteger(col) || col < 0 || col >= COLS || !place(col)) break;
+      }
+    }
+    lastMove = null;  // do not drop the last disc again
+    update();
+  }
+
+  // Look for a line of four or more through the disc just played.
+  function findWin(row, col) {
+    const color = grid[row][col];
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      const line = [[row, col]];
+      for (const dir of [1, -1]) {
+        let r = row + dr * dir, c = col + dc * dir;
+        while (grid[r]?.[c] === color) {
+          line.push([r, c]);
+          r += dr * dir;
+          c += dc * dir;
+        }
+      }
+      if (line.length >= 4) return line;
+    }
+    return null;
+  }
+
+  // ----- Computer player -----
+
+  // Every possible line of four, and which of those lines pass through each cell.
+  // Cells are numbered row * COLS + col.
+  const LINES = [];
+  const linesAt = Array.from({ length: ROWS * COLS }, () => []);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      const endR = r + dr * 3, endC = c + dc * 3;
+      if (endR >= ROWS || endC < 0 || endC >= COLS) continue;
+      for (let i = 0; i < 4; i++) linesAt[(r + dr * i) * COLS + c + dc * i].push(LINES.length);
+      LINES.push([r, c, dr, dc]);
+    }
+  }
+
+  const WIN = 100000;
+  const LINE_VALUE = [0, 1, 5, 25, 0];  // worth of an open line holding 0-4 discs
+  const CENTER_FIRST = [3, 2, 4, 1, 5, 0, 6];
+
+  // Pick a column for yellow. Works on its own copy of the board.
+  function chooseMove(grid, { depth: maxDepth, random, time }) {
+    const free = Array(COLS).fill(0);  // empty spaces left in each column
+    const counts = [new Uint8Array(LINES.length), new Uint8Array(LINES.length)];  // yellow, red
+    const deadline = performance.now() + time;
+    let score = 0;  // good for yellow when positive
+    let left = 0;   // empty spaces on the whole board
+    let visited = 0;
+
+    const lineScore = i =>
+      counts[1][i] === 0 ? LINE_VALUE[counts[0][i]] :
+      counts[0][i] === 0 ? -LINE_VALUE[counts[1][i]] : 0;
+
+    // Add (+1) or remove (-1) a disc. Returns true if it makes four in a row.
+    function change(cell, side, step) {
+      let won = false;
+      for (const i of linesAt[cell]) {
+        score -= lineScore(i);
+        counts[side][i] += step;
+        score += lineScore(i);
+        if (counts[side][i] === 4) won = true;
+      }
+      return won;
+    }
+
+    // Score a move for the side playing it, assuming both sides then play their best.
+    function tryMove(col, side, depth, alpha, beta) {
+      const cell = --free[col] * COLS + col;
+      left--;
+      let value;
+      if (change(cell, side, 1)) value = WIN + depth;  // faster wins score higher
+      else if (left === 0) value = 0;
+      else if (depth <= 1) value = side === 0 ? score : -score;
+      else value = -search(1 - side, depth - 1, -beta, -alpha);
+      change(cell, side, -1);
+      free[col]++;
+      left++;
+      return value;
+    }
+
+    function search(side, depth, alpha, beta) {
+      if (++visited % 1024 === 0 && performance.now() > deadline) throw OUT_OF_TIME;
+      let best = -Infinity;
+      for (const col of CENTER_FIRST) {
+        if (free[col] === 0) continue;
+        best = Math.max(best, tryMove(col, side, depth, Math.max(alpha, best), beta));
+        if (best >= beta) break;  // the other side would never allow this
+      }
+      return best;
+    }
+
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (grid[r][c]) change(r * COLS + c, grid[r][c] === 'yellow' ? 0 : 1, 1);
+      else { free[c]++; left++; }
+    }
+
+    let options = CENTER_FIRST.filter(c => free[c] > 0);
+    if (Math.random() < random) return options[Math.floor(Math.random() * options.length)];
+
+    // Look one move ahead, then two, and so on, until the level's limit or time runs out.
+    let choice = options[0];
+    try {
+      for (let depth = 1; depth <= Math.min(maxDepth, left); depth++) {
+        let best = -Infinity, bestCol;
+        for (const col of options) {
+          const value = tryMove(col, 0, depth, best, Infinity);
+          if (value > best) { best = value; bestCol = col; }
+        }
+        choice = bestCol;
+        if (Math.abs(best) >= WIN) break;  // the result is already certain
+        options = [choice, ...options.filter(c => c !== choice)];  // try the best one first
+      }
+    } catch (error) {
+      if (error !== OUT_OF_TIME) throw error;
+    }
+    return choice;
+  }
+  const OUT_OF_TIME = Symbol('out of time');
+
+  function statusText() {
+    if (winCells && vsComputer()) return player === 'red' ? 'You win!' : 'Computer wins!';
+    if (isOver() && !winCells) return "It's a draw!";
+    if (vsComputer()) return player === 'red' ? 'Your turn' : 'Computer is thinking…';
+    const name = player === 'red' ? 'Red' : 'Yellow';
+    return winCells ? `${name} wins!` : `${name}'s turn`;
+  }
+
+  function draw() {
+    const isDraw = !winCells && isOver();
+    messageEl.textContent = statusText();
+    const { red, yellow, draw: draws } = currentScore();
+    const [redName, yellowName] = vsComputer() ? ['You', 'Computer'] : ['Red', 'Yellow'];
+    scoreEl.textContent = `Score: ${redName} ${red} · ${yellowName} ${yellow} · Draws ${draws}`;
+    firstEl.options[0].textContent = redName;
+    firstEl.options[1].textContent = yellowName;
+    document.getElementById('level-label').hidden = !vsComputer();
+    dotEl.className = player;
+    dotEl.hidden = isDraw;
+
+    [...boardEl.children].forEach((column, c) => {
+      column.disabled = Boolean(winCells || grid[0][c]);
+      // Not "disabled" here, so keyboard players keep their place on the board.
+      column.setAttribute('aria-disabled', isComputerTurn());
+      const discs = grid.map(row => row[c]).filter(Boolean).reverse();
+      column.setAttribute('aria-label',
+        `Column ${c + 1}, ${discs.length ? 'from bottom: ' + discs.join(', ') : 'empty'}`);
+      [...column.children].forEach((cell, r) => {
+        const isNew = lastMove && lastMove[0] === r && lastMove[1] === c;
+        const isWin = winCells && winCells.some(([wr, wc]) => wr === r && wc === c);
+        cell.className = ['cell', grid[r][c], isNew && 'new', isWin && 'win'].filter(Boolean).join(' ');
+        cell.style.setProperty('--fall', r + 1);
+      });
+    });
+  }
+
+  for (let c = 0; c < COLS; c++) {
+    const column = document.createElement('button');
+    column.className = 'column';
+    for (let r = 0; r < ROWS; r++) column.append(document.createElement('span'));
+    column.addEventListener('click', () => { if (!isComputerTurn()) play(c); });
+    boardEl.append(column);
+  }
+  document.getElementById('restart').addEventListener('click', newGame);
+  for (const el of [modeEl, levelEl, firstEl]) el.addEventListener('change', newGame);
+  document.getElementById('reset-score').addEventListener('click', () => {
+    Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
+    save();
+    draw();
+  });
+  load();
+</script>
+</body>
+</html>
