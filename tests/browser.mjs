@@ -89,7 +89,7 @@ export async function openGame() {
     server, send,
     errors: [],          // errors the page reported
     questions: [],       // text of every "Are you sure?" box
-    answer: true,        // what to reply to them
+    answer: true,        // what to reply to them. With null, the box stays open
 
     async run(code) {
       const { result, exceptionDetails } = await send('Runtime.evaluate',
@@ -144,7 +144,15 @@ export async function openGame() {
       }
       await send('Input.dispatchTouchEvent', { type, touchPoints });
     },
-    click: selector => page.mouse(selector, 'mousePressed', 'mouseReleased'),
+    // If the click opens an "Are you sure?" box, it is answered too, unless page.answer is null.
+    async click(selector) {
+      await page.mouse(selector, 'mousePressed', 'mouseReleased');
+      if (page.answer === null || !await page.run("!!document.getElementById('ask')?.open")) return;
+      page.questions.push(await page.run("document.getElementById('ask').querySelector('form').innerText.replace(/\\s+/g, ' ')"));
+      await page.mouse(page.answer ? '#ask-yes' : '#ask-no', 'mousePressed', 'mouseReleased');
+      await page.until("!document.getElementById('ask').open");
+      await wait(50);  // the game acts on the answer just after the box closes
+    },
     async press(key, code) {
       const text = key === 'Enter' ? '\r' : undefined;
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, text });
@@ -201,7 +209,7 @@ export async function openGame() {
     const { id, result, error, method, params } = JSON.parse(event.data);
     if (method === 'Runtime.exceptionThrown') page.errors.push(params.exceptionDetails.exception?.description);
     if (method === 'Page.javascriptDialogOpening') {
-      page.questions.push(params.message);
+      page.errors.push(`The browser's own pop-up was used: ${params.message}`);
       send('Page.handleJavaScriptDialog', { accept: page.answer });
     }
     if (!waiting.has(id)) return;

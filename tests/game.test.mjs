@@ -242,6 +242,20 @@ test('giving up a computer game counts as a loss, but asks first', async () => {
   await page.run('for (const key in scores) scores[key] = { red: 0, yellow: 0, draw: 0 }; save()');
 });
 
+test('a loss is counted once if the computer wins while the game asks', async () => {
+  await page.board({ mode: 'computer', level: '2', first: 'red' }, 'red', [6, 0, 6, 0, 5, 0, 5]);
+  await page.run('stopThinking(); stats[2] = emptyStats(); scores[2] = { red: 0, yellow: 0, draw: 0 }');
+  page.answer = null;
+  await page.click('#restart');
+  await page.run('play(0)');  // the computer's fourth in a row
+  page.answer = true;
+  assert.equal((await page.state()).status, 'Computer wins!');
+  await page.click('#ask-yes');
+  await page.until('moves.length === 0');
+  assert.deepEqual(await page.run('stats[2]'), { wins: 0, losses: 1, draws: 0, streak: 0, best: 0 });
+  await page.run('for (const key in scores) scores[key] = { red: 0, yellow: 0, draw: 0 }; save()');
+});
+
 test('an unfinished two-player game is not replaced without asking', async () => {
   const friend = { mode: 'friend', level: '2', first: 'red' };
   const score = () => page.run('JSON.stringify([scores, stats])');

@@ -8,7 +8,7 @@ before(async () => { page = await openGame(); await page.skipSplash(); });
 after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
 
 // If a test stops with a window open, do not let that break the next ones.
-beforeEach(() => page.run("itemsEl.close(); statsEl.close(); document.body.style.fontFamily = ''"));
+beforeEach(() => page.run("askEl.close(); itemsEl.close(); statsEl.close(); document.body.style.fontFamily = ''"));
 
 const hasSplash = () => page.run("!!document.getElementById('splash')");
 const newVisit = () => page.load();
@@ -113,11 +113,12 @@ for (const font of ['', 'Verdana']) test(`the statistics window shows every leve
     await page.click('#close-stats');
   }
   await page.click('#open-stats');
+  await page.run("document.getElementById('clear-stats').scrollIntoView()");
   page.answer = false;
-  await page.run("document.getElementById('clear-stats').click()");
+  await page.click('#clear-stats');
   assert.equal(await page.run('stats[5].wins'), 1888);
   page.answer = true;
-  await page.run("document.getElementById('clear-stats').click()");
+  await page.click('#clear-stats');
   assert.equal(await page.run('stats[5].wins'), 0);
   await page.click('#close-stats');
   await page.run("document.body.style.fontFamily = ''");
@@ -178,6 +179,44 @@ test('a finished game cannot be continued', async () => {
   await page.click('#home-button');
   await page.until('!homeEl.hidden');
   assert.equal((await page.state()).canContinue, false);
+});
+
+for (const font of ['', 'Verdana']) test(`the "Are you sure?" box fits, and only its own button means yes${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
+  const isOpen = () => page.run('askEl.open');
+  page.answer = null;  // this test answers by itself
+  try {
+    for (const [width, height] of [[320, 568], [568, 320], [900, 760]]) {
+      await page.size(width, height);
+      await page.board({ mode: 'computer', level: '3', first: 'red' }, 'red', [0, 1, 2, 3]);
+      await page.click('#restart');
+      const { box, cut, focus } = await page.run(`({
+        box: askEl.getBoundingClientRect().toJSON(),
+        cut: [askEl, ...askEl.querySelectorAll('*')].some(el => el.scrollWidth > el.clientWidth),
+        focus: document.activeElement.id,
+      })`);
+      assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height, `${width}x${height}`);
+      assert.equal(cut, false, `cut off at ${width}x${height}`);
+      assert.equal(focus, 'ask-no', 'Enter by accident is safe');
+      await page.press('5', 53);
+      assert.equal((await page.state()).moves, 4, 'the board cannot be played');
+      await page.press('Escape', 27);
+      await page.until('!askEl.open');
+      await wait(50);
+      assert.equal((await page.state()).moves, 4, 'Escape means no');
+      assert.equal(await page.run('document.activeElement.id'), 'restart', 'the focus returns');
+    }
+    // Going back closes the box, and keeps the game.
+    await page.click('#restart');
+    await page.run('history.back()');
+    await page.until('!homeEl.hidden');
+    assert.equal(await isOpen(), false);
+    await wait(50);
+    assert.equal((await page.state()).moves, 4);
+  } finally {
+    page.answer = true;
+    await page.run("document.body.style.fontFamily = ''");
+  }
 });
 
 test('"Play" becomes a quieter "New game" when there is a game to continue', async () => {

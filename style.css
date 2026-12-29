@@ -220,7 +220,7 @@ button:not(.column):active { transform: scale(.97); }
 }
 #buttons button:not(.main) { background: none; color: var(--ink); }
 #hints-left { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: .8rem; line-height: 20px; }
-#home-button, #hint, #sound, .items-button, #cancel-items, #open-stats, #close-stats, #clear-stats, #reset-score { background: var(--card); color: var(--ink); }
+#home-button, #hint, #sound, .items-button, #cancel-items, #open-stats, #close-stats, #clear-stats, #reset-score, #ask-no { background: var(--card); color: var(--ink); }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
 
 dialog {
@@ -232,6 +232,10 @@ dialog::backdrop { background: #000a; }
 dialog header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px 16px; }
 dialog h2 { margin: 0; font-size: 1.15rem; }
 #cancel-items, #close-stats { padding: 6px 12px; }
+#ask { width: min(100vw - 24px, 360px); padding: 20px; border-radius: 22px; text-align: center; }
+#ask p { margin: 8px 0 20px; line-height: 1.4; }
+#ask div { display: flex; gap: 10px; }
+#ask button { flex: 1 1 0; min-width: 0; padding: 12px 8px; border-radius: 14px; }
 #stats .scroll { max-height: calc(100svh - 86px); padding: 0 16px 16px; overflow-y: auto; }
 #stats table { width: 100%; border-collapse: collapse; }
 #stats th, #stats td { padding: 9px 2px; border-bottom: 1px solid var(--line); text-align: right; }

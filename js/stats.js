@@ -29,17 +29,17 @@ document.getElementById('open-stats').addEventListener('click', () => {
   statsEl.showModal();
 });
 document.getElementById('close-stats').addEventListener('click', () => statsEl.close());
-document.getElementById('clear-stats').addEventListener('click', () => {
+document.getElementById('clear-stats').addEventListener('click', async () => {
   if (!Object.values(stats).some(level => level.wins + level.losses + level.draws > 0)) return;
-  if (!confirm('Are you sure? This clears the statistics of every level.')) return;
+  if (!await ask('Clear statistics?', 'This clears the statistics of every level. Your scores stay.', 'Clear')) return;
   for (const level in stats) stats[level] = emptyStats();
   save();
   drawStats();
 });
-document.getElementById('reset-score').addEventListener('click', () => {
+document.getElementById('reset-score').addEventListener('click', async () => {
   const { red, yellow, draw: draws } = currentScore();
   if (red + yellow + draws === 0) return;
-  if (!confirm(`Are you sure? This sets the "${gameName()}" score back to 0.`)) return;
+  if (!await ask('Reset score?', `This sets the "${gameName()}" score back to 0.`, 'Reset')) return;
   Object.assign(currentScore(), { red: 0, yellow: 0, draw: 0 });
   save();
   drawStats();

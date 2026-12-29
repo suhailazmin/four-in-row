@@ -4,6 +4,7 @@ const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
 const homeEl = document.getElementById('home');
 const gameEl = document.getElementById('game');
+const askEl = document.getElementById('ask');
 const setupEl = document.getElementById('setup');
 const choices = setupEl.elements;  // choices.mode, choices.level and choices.first
 
@@ -19,6 +20,7 @@ function show(screen) {
   if (hint === 'thinking') hint = null;
   replay = null;
   stopAiming();
+  askEl.close();
   itemsEl.close();
   statsEl.close();
   homeEl.hidden = screen !== 'home';
@@ -62,13 +64,26 @@ function openGame() {
   focusTitle();
 }
 
-// Before a new game replaces this one. Returns false if the player wants to keep playing.
-function leaveGame() {
+// "Are you sure?" Use it with await. Gives true only for the "yes" button: Escape and Back mean no.
+// Unlike confirm(), it does not stop the game, so the computer can still play while it is open.
+function ask(title, text, yes) {
+  document.getElementById('ask-title').textContent = title;
+  document.getElementById('ask-text').textContent = text;
+  document.getElementById('ask-yes').textContent = yes;
+  askEl.returnValue = '';
+  askEl.showModal();
+  return new Promise(done => askEl.addEventListener('close', () => done(askEl.returnValue === 'yes'), { once: true }));
+}
+
+// Before a new game replaces this one. Gives false if the player wants to keep playing.
+async function leaveGame() {
   if (!isUnderWay()) return true;
-  if (!confirm(vsComputer() ? `Give up your game against ${gameName()}? It counts as a loss.`
-    : 'Start a new game? Your unfinished two-player game will be lost.')) return false;
-  if (vsComputer()) countResult('yellow');
-  return true;
+  const sure = await (vsComputer()
+    ? ask('Give up this game?', `Your game against ${gameName()} counts as a loss.`, 'Give up')
+    : ask('Start a new game?', 'Your unfinished two-player game will be lost.', 'New game'));
+  // Check again: if the computer ended the game meanwhile, the result is already counted.
+  if (sure && vsComputer() && isUnderWay()) countResult('yellow');
+  return sure;
 }
 
 function statusText() {
@@ -272,7 +287,7 @@ addEventListener('keydown', event => {
   event.preventDefault();
   columns[next].focus();
 });
-document.getElementById('restart').addEventListener('click', () => { if (leaveGame()) newGame(); });
+document.getElementById('restart').addEventListener('click', async () => { if (await leaveGame()) newGame(); });
 document.getElementById('hint').addEventListener('click', askHint);
 document.getElementById('open-replay').addEventListener('click', () => {
   document.getElementById('confetti')?.remove();
@@ -324,9 +339,9 @@ for (const color in names) {
     input.blur();
   });
 }
-setupEl.addEventListener('submit', event => {
+setupEl.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!leaveGame()) return;  // before the settings change: the loss belongs to the old level
+  if (!await leaveGame()) return;  // before the settings change: the loss belongs to the old level
   settings = { mode: choices.mode.value, level: choices.level.value, first: choices.first.value };
   newGame();
   openGame();

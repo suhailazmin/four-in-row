@@ -170,6 +170,18 @@
     </div>
   </dialog>
 
+  <!-- "Are you sure?" The texts are filled in by ask. -->
+  <dialog id="ask" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <div>
+        <button id="ask-no" value="no" autofocus>Cancel</button>
+        <button id="ask-yes" class="main" value="yes"></button>
+      </div>
+    </form>
+  </dialog>
+
 <!-- Plain scripts that share their functions, so the order matters. They are not modules,
      because modules do not work when the page is opened directly from a folder. -->
 <script src="js/game.js"></script>

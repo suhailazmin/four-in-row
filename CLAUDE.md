@@ -47,7 +47,9 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - After a win, `player` stays as the winner. Scoring and `statusText` depend on it.
 - `load` must use `place`, not `play`, or finished games are scored again on each refresh.
 - A replay must not change `grid`, `moves` or `player`, or the finished game is saved wrong.
-- Before replacing a game, call `leaveGame`, and before `settings` change: giving up is a loss.
+- Before replacing a game, `await leaveGame()`, and before `settings` change: giving up is a loss.
+- Ask "Are you sure?" with `await ask(...)`, never `confirm`. The game goes on while the box is open,
+  so check the game again after the answer.
 - `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.
 - Touch does not use `click`: `touchend` drops the disc in the `aim` column and stops the click.
 - On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.
