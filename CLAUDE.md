@@ -22,6 +22,7 @@ The tests cannot judge these, so check them by hand:
 - Start: `load` restores `settings` and scores and replays `moves` with `place`, then `show`.
 - Screens: `show` switches `#home` and `#game`; `history.state` remembers which one is open.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
+- Items: `DISCS` and `THEMES` hold all looks. `openItems` shows them, `applyItems` uses them.
 
 ## Rules when editing
 - Keep the game itself in `index.html`, with no libraries or build tools unless I ask.
@@ -34,6 +35,8 @@ The tests cannot judge these, so check them by hand:
 ## Gotchas
 - The computer is always yellow, even when it goes first. Many functions rely on this.
 - Read `settings` for the current game, not `choices`, which are not used until "Play".
+- 'red' and 'yellow' are only code names. Show people `discName(color)` instead.
+- In every disc set the two pictures must differ in shape, not only in colour.
 - After a win, `player` stays as the winner. Scoring and `statusText` depend on it.
 - `load` must use `place`, not `play`, or finished games are scored again on each refresh.
 - `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.

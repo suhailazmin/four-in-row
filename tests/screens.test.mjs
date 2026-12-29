@@ -143,7 +143,7 @@ test('keyboard players keep their place, and columns are described', async () =>
   await page.press('Enter', 13);
   await page.until('moves.length === 2');
   assert.equal(await page.run('[...boardEl.children].indexOf(document.activeElement)'), 2);
-  assert.match(await page.run("boardEl.children[2].getAttribute('aria-label')"), /^Column 3, from bottom: red/);
+  assert.match(await page.run("boardEl.children[2].getAttribute('aria-label')"), /^Column 3, from bottom: Red/);
   assert.equal(await page.run("document.getElementById('status').getAttribute('role')"), 'status');
 });
 
