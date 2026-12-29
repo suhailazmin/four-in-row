@@ -20,7 +20,7 @@ The tests cannot judge these, so check them by hand:
   scores, saving), `computer.js`, `items.js` (discs, themes), `sound.js`, `screens.js`.
 - State: `grid`, `player`, `winCells`, `lastMove`, `moves`, `starter`, `scores`.
 - Move: click -> `play` -> `place` (rules, `findWin`) -> score -> `update` -> `save` + `draw`.
-- Computer: `update` -> timer -> `chooseMove` -> second short timer -> `play`.
+- Computer: `update` -> timer -> `think` -> `chooseMove` in `js/worker.js` -> `play`. Hints too.
 - Start: `load` restores `settings` and scores and replays `moves` with `place`, then `show`.
 - Screens: `show` switches `#home` and `#game`; `history.state` remembers which one is open.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
@@ -45,8 +45,9 @@ The tests cannot judge these, so check them by hand:
 - `load` must use `place`, not `play`, or finished games are scored again on each refresh.
 - `newGame` must check `isOver` before `clearBoard`, or "Take turns" stops swapping.
 - On the computer's turn, columns use `aria-disabled`, not `disabled`, to keep focus.
-- `chooseMove` freezes the page for up to about 1 second. The second timer in `update`
-  lets clicks made during the freeze be ignored. Do not remove it.
+- `game.js` and `computer.js` also run in the worker, so they must not use the page when loading.
+- Opened from a folder, workers are blocked: `think` then freezes the page for up to 1 second.
+  Keep its two short timers. Stop a move with `stopThinking`, not only `clearTimeout`.
 - A new file the game needs must be added to `FILES` in `sw.js`, or it fails offline.
 - Board size is not only `ROWS` and `COLS`: `CENTER_FIRST` and the `#board` CSS assume 7x6.
 - The `271px` in the `#board` width is the space for everything around the board.

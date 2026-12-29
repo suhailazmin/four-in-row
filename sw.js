@@ -15,6 +15,7 @@ const FILES = [
   'js/items.js',
   'js/sound.js',
   'js/screens.js',
+  'js/worker.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

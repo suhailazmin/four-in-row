@@ -65,15 +65,18 @@
     </div>
     <div id="players" role="group" aria-label="Score">
       <div class="player red"><i></i><span id="red-name"></span> <b id="red-score"></b></div>
-      <div id="draws">Draws <b id="draw-score"></b></div>
+      <div id="draws">
+        <span>Draws <b id="draw-score"></b></span>
+        <button id="reset-score" aria-label="Reset score">Reset</button>
+      </div>
       <div class="player yellow"><i></i><span id="yellow-name"></span> <b id="yellow-score"></b></div>
     </div>
     <p id="status" role="status"></p>
     <div id="board"></div>
     <div id="buttons">
       <button id="restart">New game</button>
+      <button id="hint">Hint</button>
       <button class="items-button">Items</button>
-      <button id="reset-score">Reset score</button>
     </div>
   </section>
 

@@ -65,12 +65,12 @@ for (const level of [2, 3, 4]) {
 
 test('level 5 beats level 4', async t => {
   // Expert is limited by time, so a busy computer makes it weaker. Here it gets a fixed
-  // depth (less than it normally reaches) and fixed first moves, so the result never varies.
+  // depth and fixed first moves, so the result never varies.
   const openings = Array.from({ length: 14 }, (_, i) => [i % 7, (i * 3 + (i > 6)) % 7]);
   const points = await page.run(
-    `match({ depth: 8, random: 0, time: 1e9 }, { ...LEVELS[4], time: 1e9 }, 28, ${JSON.stringify(openings)})`);
+    `match({ ...LEVELS[5], depth: 9, time: 1e9 }, { ...LEVELS[4], time: 1e9 }, 28, ${JSON.stringify(openings)})`);
   t.diagnostic(`${Math.round(points * 100)}% of the points`);
-  assert.ok(points > 0.5, `only ${points}`);
+  assert.ok(points > 0.6, `only ${points}`);
 });
 
 test('level 5 stops after about a second', async () => {

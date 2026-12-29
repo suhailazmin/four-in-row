@@ -79,7 +79,7 @@ button:not(.column):active { transform: scale(.97); }
 .player b { margin-left: auto; font-size: 1.3rem; line-height: 1.5rem; }
 .player i { flex: none; width: 20px; height: 20px; border-radius: 50%; }
 #draws { text-align: center; font-size: .85rem; }
-#draws b { display: block; font-size: 1rem; }
+#draws b { font-size: 1rem; }
 #status { margin: 0; font-size: 1.2rem; line-height: 1.8rem; font-weight: 600; text-align: center; }
 #status.over { font-size: 1.5rem; font-weight: 700; }
 
@@ -97,6 +97,10 @@ button:not(.column):active { transform: scale(.97); }
   border: 0; border-radius: 10px; background: none; cursor: pointer;
 }
 .column:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.column.hint { background: #ffffff40; box-shadow: inset 0 0 0 3px #fff; animation: hint .6s 3 ease-in-out; }
+.column.hint .next::before { background: var(--turn); opacity: .6; }
+@keyframes hint { 50% { background: #ffffff90; } }
+@media (prefers-reduced-motion: reduce) { .column.hint { animation: none; } }
 .column:active:enabled:not([aria-disabled="true"]) { background: #ffffff30; }
 .column:disabled, .column[aria-disabled="true"] { cursor: default; }
 @media (hover: hover) { .column:hover:enabled:not([aria-disabled="true"]) { background: #ffffff30; } }
@@ -126,7 +130,7 @@ select {
 
 #score { margin: 0; }
 #buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-#home-button, #reset-score, #sound, .items-button, #cancel-items { background: var(--card); color: var(--ink); }
+#home-button, #hint, #sound, .items-button, #cancel-items { background: var(--card); color: var(--ink); }
 #sound { display: flex; padding: 8px; }
 #sound svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
@@ -167,13 +171,16 @@ select {
 .mini i { aspect-ratio: 1; border-radius: 50%; background: var(--hole); }
 #confirm-items { margin: 12px; padding: 12px; }
 
-#reset-score { padding: 10px 8px; border-color: transparent; font-weight: 400; text-decoration: underline; }
+#hint[aria-disabled="true"] { opacity: .5; cursor: default; }
+#reset-score {
+  min-height: 24px; padding: 0 8px; border: 0; background: none; color: var(--ink);
+  font-size: .85rem; font-weight: 400; text-decoration: underline;
+}
 
 /* Phones: draws go under the score cards, so the names fit. */
-@media (max-width: 450px), (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 520px), (orientation: landscape) and (max-height: 500px) {
   #players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
   #draws { grid-column: 1 / span 2; grid-row: 2; }
-  #draws b { display: inline; }
 }
 @media (max-width: 350px) {
   #buttons { gap: 4px; }
@@ -199,5 +206,6 @@ select {
   .player b { font-size: 1.1rem; }
   .player i { width: 14px; height: 14px; }
   #buttons { gap: 4px 8px; }
+  #buttons button { padding: 10px; }
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) { #board { width: 45vw; } }

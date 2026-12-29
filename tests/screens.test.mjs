@@ -29,8 +29,67 @@ test('it works when index.html is opened directly from a folder', async () => {
   await page.start();
   await page.drop(3);
   assert.equal((await page.state()).discs, 1);
+  // Browsers block background workers here, so the computer must think the old way.
+  await page.start({ mode: 'computer', level: '4' });
+  await page.drop(3);
+  await page.until('moves.length === 2');
   await newVisit();
   await page.skipSplash();
+});
+
+test('the page does not freeze while Expert thinks', async () => {
+  await page.start(VS_EXPERT);
+  await page.run(`window.longest = 0; window.last = performance.now();
+    window.ticker = setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; }, 10); 0`);
+  await page.drop(3);
+  await page.until('moves.length === 2');
+  const longest = await page.run('clearInterval(ticker), longest');
+  assert.equal(await page.run('canUseWorker'), true);
+  assert.ok(longest < 500, `frozen for ${Math.round(longest)} ms`);
+});
+
+test('a hint shows a good column for the player whose turn it is', async () => {
+  const friend = { mode: 'friend', level: '1', first: 'red' };
+  // Red must block column 4, then red can win there. Then the same for yellow.
+  for (const [name, starter, columns, best] of [
+    ['red wins', 'red', [0, 6, 1, 6, 2, 6], 3],
+    ['yellow blocks', 'red', [0, 6, 1, 6, 2], 3],
+    ['yellow wins', 'yellow', [0, 6, 1, 6, 2, 5], 3],
+  ]) {
+    await page.board(friend, starter, columns);
+    await page.click('#hint');
+    await page.until("typeof hint === 'number'");
+    assert.equal(await page.run('hint'), best, name);
+    assert.equal((await page.state()).status, `Hint: column ${best + 1}`);
+    assert.equal(await page.run("[...boardEl.children].findIndex(column => column.classList.contains('hint'))"), best);
+    assert.equal((await page.state()).moves, columns.length, 'a hint does not play');
+  }
+  await page.drop(5);
+  assert.equal(await page.run("hint === null && !document.querySelector('.column.hint')"), true);
+});
+
+test('playing, or leaving, cancels a hint that is still being worked out', async () => {
+  await page.start();
+  await page.click('#hint');
+  assert.equal((await page.state()).status, 'Looking for a hint…');
+  await page.drop(0);
+  await wait(1400);
+  assert.equal((await page.state()).status, "Yellow's turn");
+  await page.click('#hint');
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await page.click('#continue');
+  assert.equal((await page.state()).status, "Yellow's turn");
+});
+
+test('there are no hints on the computer\'s turn or after the game', async () => {
+  await page.start({ mode: 'computer', level: '1', first: 'yellow' });
+  await page.click('#hint');
+  assert.equal(await page.run('hint'), null);
+  await page.until('moves.length === 1');
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  await page.click('#hint');
+  assert.equal(await page.run('hint'), null);
 });
 
 test('home choices do nothing until Play, and Continue keeps the old settings', async () => {

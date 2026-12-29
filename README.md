@@ -9,6 +9,7 @@ to line up four: across, down or diagonally.
 
 - Two players on one screen, or one player against the computer
 - Five computer levels: Beginner, Novice, Intermediate, Advanced and Expert
+- A hint button that shows a good move
 - Choose who goes first, or take turns
 - Separate scores for two-player games and for each computer level
 - Your game, settings and scores are saved in your browser, so you can continue later
@@ -55,6 +56,7 @@ If your browser is not found, set `BROWSER_PATH` to its full path.
 | `style.css` | How everything looks |
 | `js/game.js` | Rules, scores and saving |
 | `js/computer.js` | The computer player and its levels |
+| `js/worker.js` | Runs the computer player in the background |
 | `js/items.js` | Disc sets and themes |
 | `js/sound.js` | Sound and vibration |
 | `js/screens.js` | Home and game screens, buttons and startup |

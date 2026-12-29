@@ -70,6 +70,7 @@ test('offline, the game opens with the saved game and the computer plays', async
   await page.start({ mode: 'computer', level: '1' });
   await page.drop(3);
   await page.until('moves.length === 2');
+  assert.equal(await page.run('canUseWorker'), true, 'the background worker is saved too');
   assert.equal(await page.run(`Promise.all(['icon-192', 'icon-512', 'apple-touch-icon']
     .map(name => fetch('icons/' + name + '.png').then(r => r.ok))).then(all => all.every(Boolean))`), true);
 });

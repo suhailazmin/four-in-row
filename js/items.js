@@ -119,7 +119,7 @@ const THEMES = {
   space: { name: 'Space', mode: 'dark', page: '#0d0b24', ink: '#efecff', card: '#1a1740', line: '#4e4790', accent: '#b6a6ff',
     board: '#4b3aa8', edge: '#2c2170', hole: '#0d0b24',
     scene: scene(fade('#0d0b24', '#1b1446', '#0d0b24') + scatter(SPOTS, dot(0, 0, 2.5, '#fff') + dot(28, 40, 1.5, '#cfc8ff') + dot(-20, 60, 1.5, '#fff'))
-      + dot(330, 700, 48, '#7a4bd1') + line('M262 722Q330 742 398 678', '#c9b3ff', 6) + dot(50, 100, 18, '#38306e')) },
+      + dot(330, 700, 48, '#7a4bd1') + line('M262 722Q330 742 398 678', '#5a3aa8', 6) + dot(50, 100, 18, '#38306e')) },
   candy: { name: 'Candy', mode: 'light', page: '#ffe4ef', ink: '#5a1838', card: '#fff', line: '#f0a3c4', accent: '#b92a66',
     board: '#c93d7c', edge: '#92265a', hole: '#fff3f8',
     scene: scene(fade('#fff0f6', '#ffe0ec', '#ffd3e6') + scatter(SPOTS, dot(0, 0, 13, '#ffc4dc') + dot(0, 0, 6, '#fff0f6'))

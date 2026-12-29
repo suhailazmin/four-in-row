@@ -13,6 +13,7 @@ let moves;     // the columns played so far, in order
 let starter = 'red';  // who had the first turn in this game
 let sound = true;  // also turns vibration on and off
 let timer;     // the computer's waiting move
+let hint = null;  // the suggested column, 'thinking', or null
 
 // One score for two-player games and one for each computer level.
 const scores = {};
@@ -27,7 +28,8 @@ const isComputerTurn = () => vsComputer() && player === 'yellow' && !isOver();
 const other = color => color === 'red' ? 'yellow' : 'red';
 
 function clearBoard() {
-  clearTimeout(timer);
+  stopThinking();
+  hint = null;
   grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   player = starter;
   winCells = null;
@@ -54,6 +56,7 @@ function place(col) {
   grid[row][col] = player;
   lastMove = [row, col];
   moves.push(col);
+  hint = null;
   winCells = findWin(row, col);
   if (!winCells) player = other(player);
   return true;
@@ -68,17 +71,19 @@ function play(col) {
 
 // Save, show the board, and let the computer move if it is its turn.
 function update() {
-  clearTimeout(timer);
+  stopThinking();
   save();
   draw();
-  if (isComputerTurn()) {
-    // Let your disc finish dropping, then think. The second short wait means
-    // clicks made while the computer was thinking are ignored, not played.
-    timer = setTimeout(() => {
-      const choice = chooseMove(grid, LEVELS[settings.level]);
-      timer = setTimeout(() => play(choice), 30);
-    }, 450);
-  }
+  // Let your disc finish dropping before the computer thinks.
+  if (isComputerTurn()) timer = setTimeout(() => think(settings.level, play), 450);
+}
+
+// Let Expert suggest a column to the player whose turn it is.
+function askHint() {
+  if (isOver() || isComputerTurn() || hint !== null) return;
+  hint = 'thinking';
+  draw();
+  think(5, col => { hint = col; draw(); });
 }
 
 // Look for a line of four or more through the disc just played.

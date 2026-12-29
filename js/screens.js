@@ -14,7 +14,8 @@ const gameName = () => vsComputer()
 
 // Show 'home' or 'game'. The computer only plays while the game is on screen.
 function show(screen) {
-  clearTimeout(timer);
+  stopThinking();
+  if (hint === 'thinking') hint = null;
   itemsEl.close();
   homeEl.hidden = screen !== 'home';
   gameEl.hidden = screen !== 'game';
@@ -51,6 +52,8 @@ function openGame() {
 function statusText() {
   if (winCells && vsComputer()) return player === 'red' ? 'You win!' : 'Computer wins!';
   if (isOver() && !winCells) return "It's a draw!";
+  if (hint === 'thinking') return 'Looking for a hint…';
+  if (hint !== null) return `Hint: column ${hint + 1}`;
   if (vsComputer()) return player === 'red' ? 'Your turn' : 'Computer is thinking…';
   return winCells ? `${discName(player)} wins!` : `${discName(player)}'s turn`;
 }
@@ -66,6 +69,7 @@ function draw() {
   setText('draw-score', score.draw);
   setText('restart', isOver() ? 'Play again' : 'New game');
   setText('game-name', gameName());
+  document.getElementById('hint').setAttribute('aria-disabled', isOver() || isComputerTurn() || hint !== null);
   document.getElementById('sound').setAttribute('aria-pressed', sound);
   statusEl.classList.toggle('over', isOver());
   // Highlight whose turn it is, or the winner. Nobody after a draw.
@@ -77,6 +81,7 @@ function draw() {
   boardEl.style.setProperty('--turn', `var(--${player}-disc)`);
 
   [...boardEl.children].forEach((column, c) => {
+    column.classList.toggle('hint', hint === c);
     column.disabled = Boolean(winCells || grid[0][c]);
     // Not "disabled" here, so keyboard players keep their place on the board.
     column.setAttribute('aria-disabled', isComputerTurn());
@@ -101,6 +106,7 @@ for (let c = 0; c < COLS; c++) {
   boardEl.append(column);
 }
 document.getElementById('restart').addEventListener('click', newGame);
+document.getElementById('hint').addEventListener('click', askHint);
 document.getElementById('home-button').addEventListener('click', () => history.back());
 document.getElementById('continue').addEventListener('click', openGame);
 document.getElementById('sound').addEventListener('click', () => {
