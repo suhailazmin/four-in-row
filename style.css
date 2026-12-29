@@ -189,12 +189,19 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   #players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
   #draws { grid-column: 1 / span 2; grid-row: 2; }
 }
+@media (max-width: 400px) {
+  .player { padding: 10px 8px; gap: 6px; font-size: .85rem; }
+  .player b { font-size: 1.2rem; }
+}
 @media (max-width: 350px) {
+  section { gap: 12px; }
   #buttons { gap: 4px; }
-  #stats table, #stats thead th { font-size: .8rem; }
-  #stats .scroll { padding-inline: 12px; }
   #buttons button { padding: 10px; }
-  .player { padding: 10px 8px; gap: 6px; font-size: .9rem; }
+  .player { padding: 10px 6px; gap: 4px; font-size: .75rem; }
+  .player b { font-size: 1.1rem; }
+  .player i { width: 14px; height: 14px; }
+  #stats table, #stats thead th { font-size: .7rem; }
+  #stats .scroll { padding-inline: 12px; }
 }
 
 /* Phone held sideways: two columns, so nothing needs scrolling. */
@@ -217,4 +224,8 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
   #buttons { gap: 4px 8px; }
   #buttons button { padding: 10px; }
 }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) { #board { width: 45vw; } }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) {
+  #board { width: 40vw; }
+  .player { font-size: .7rem; }
+  .player b { font-size: 1rem; }
+}

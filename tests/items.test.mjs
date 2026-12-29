@@ -1,11 +1,13 @@
 // Choosing discs and themes.
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, before, beforeEach, test } from 'node:test';
 import { openGame } from './browser.mjs';
 
 let page;
 before(async () => { page = await openGame(); await page.skipSplash(); });
 after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
+
+beforeEach(() => page.run("itemsEl.close(); document.body.style.fontFamily = ''"));
 
 const isOpen = () => page.run('itemsEl.open');
 const chosen = () => page.run('[items.discs, items.theme]');
@@ -66,7 +68,8 @@ test('every set has two different pictures and names', async () => {
   }
 });
 
-test('no name is cut off on the score cards', async () => {
+for (const font of ['', 'Verdana']) test(`no name is cut off on the score cards${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
   for (const [width, height] of [[320, 568], [360, 640], [568, 320]]) {
     await page.size(width, height);
     await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', []);
@@ -85,6 +88,7 @@ test('no name is cut off on the score cards', async () => {
     assert.deepEqual(cut, [], `${width}x${height}`);
   }
   await page.size(900, 760);
+  await page.run("document.body.style.fontFamily = ''");
 });
 
 test('every picture can be drawn', async () => {
@@ -121,7 +125,8 @@ test('text is easy to read in every theme', async () => {
   for (const [name, contrast] of results) assert.ok(contrast >= 4.5, `${name}: ${contrast.toFixed(1)}`);
 });
 
-test('the window fits, and Confirm is always reachable', async () => {
+for (const font of ['', 'Verdana']) test(`the window fits, and Confirm is always reachable${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
   for (const [width, height] of [[320, 568], [360, 640], [568, 320], [900, 760]]) {
     await page.size(width, height);
     for (const kind of ['discs', 'theme']) {
@@ -138,6 +143,7 @@ test('the window fits, and Confirm is always reachable', async () => {
     }
     await page.run('itemsEl.close()');
   }
+  await page.run("document.body.style.fontFamily = ''");
 });
 
 test('the window opens at the current choice, even far down the list', async () => {

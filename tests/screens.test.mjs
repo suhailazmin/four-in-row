@@ -1,11 +1,14 @@
 // Splash, home screen, layout, sound and accessibility.
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, before, beforeEach, test } from 'node:test';
 import { openGame, wait } from './browser.mjs';
 
 let page;
 before(async () => { page = await openGame(); });
 after(async () => { await page.close(); assert.deepEqual(page.errors, []); });
+
+// If a test stops with a window open, do not let that break the next ones.
+beforeEach(() => page.run("itemsEl.close(); statsEl.close(); document.body.style.fontFamily = ''"));
 
 const hasSplash = () => page.run("!!document.getElementById('splash')");
 const newVisit = () => page.load();
@@ -89,7 +92,8 @@ test('each player gets three hints per game, and a refresh does not give more', 
   assert.equal(await label(), 'Hint 3');
 });
 
-test('the statistics window shows every level, fits, and asks before clearing', async () => {
+for (const font of ['', 'Verdana']) test(`the statistics window shows every level, fits, and asks before clearing${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
   await page.click('#home-button');
   await page.until('!homeEl.hidden');
   await page.run('stats[5] = { wins: 1888, losses: 944, draws: 0, streak: 188, best: 1888 }; stats[1] = emptyStats()');
@@ -116,6 +120,7 @@ test('the statistics window shows every level, fits, and asks before clearing', 
   await page.run("document.getElementById('clear-stats').click()");
   assert.equal(await page.run('stats[5].wins'), 0);
   await page.click('#close-stats');
+  await page.run("document.body.style.fontFamily = ''");
 });
 
 test('playing, or leaving, cancels a hint that is still being worked out', async () => {
@@ -175,7 +180,8 @@ test('a finished game cannot be continued', async () => {
   assert.equal((await page.state()).canContinue, false);
 });
 
-test('both screens fit without scrolling and names are not cut off', async () => {
+for (const font of ['', 'Verdana']) test(`both screens fit without scrolling and names are not cut off${font && ', in a wide font'}`, async () => {
+  await page.run(`document.body.style.fontFamily = '${font}'`);
   await page.run('for (const key in scores) scores[key] = { red: 88, yellow: 88, draw: 88 }');
   for (const [width, height] of [[320, 568], [360, 640], [390, 664], [460, 800],
     [568, 320], [640, 360], [844, 390], [900, 700], [1280, 720]]) {
@@ -194,6 +200,7 @@ test('both screens fit without scrolling and names are not cut off', async () =>
     }
   }
   await page.size(900, 760);
+  await page.run("document.body.style.fontFamily = ''");
 });
 
 test('discs have different symbols, and the landing space is previewed', async () => {
@@ -202,7 +209,9 @@ test('discs have different symbols, and the landing space is previewed', async (
   assert.match(await image('red'), /svg/);
   assert.match(await image('yellow'), /svg/);
   assert.notEqual(await image('red'), await image('yellow'));
-  await page.mouse('.column:nth-child(4)', 'mouseMoved');
+  // With the keyboard, because some computers that run the tests have no mouse.
+  await page.run('boardEl.children[2].focus()');
+  await page.press('Tab', 9);
   assert.equal(await page.run(`getComputedStyle(
     document.querySelector('.column:nth-child(4) .cell:nth-child(4)'), '::before').opacity`), '0.4');
 });
