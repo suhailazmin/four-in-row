@@ -15,6 +15,8 @@ to line up four: across, down or diagonally.
 - A hint button that shows a good move, three times per player in each game
 - Replay a finished game move by move, to see where it was won or lost
 - Statistics for each computer level: win rate, winning streak and best streak
+- The newest disc has a white ring, so you can see where the other player went
+- Starting a new game asks first if a two-player game is unfinished
 - Giving up a computer game after the first few moves counts as a loss (the game asks first),
   so a streak is always fair
 - Choose who goes first, or take turns

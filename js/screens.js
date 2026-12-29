@@ -59,9 +59,10 @@ function openGame() {
 
 // Before a new game replaces this one. Returns false if the player wants to keep playing.
 function leaveGame() {
-  if (!quitIsLoss()) return true;
-  if (!confirm(`Give up your game against ${gameName()}? It counts as a loss.`)) return false;
-  countResult('yellow');
+  if (!isUnderWay()) return true;
+  if (!confirm(vsComputer() ? `Give up your game against ${gameName()}? It counts as a loss.`
+    : 'Start a new game? Your unfinished two-player game will be lost.')) return false;
+  if (vsComputer()) countResult('yellow');
   return true;
 }
 
@@ -90,6 +91,8 @@ function draw() {
   };
   const score = currentScore();
   const view = shownBoard();
+  // The disc to mark. Not from lastMove, which is empty after a refresh or "Continue".
+  const newestCol = moves[(replay ? replay.shown : moves.length) - 1];
   setText('spoken', spokenText());
   setText('status-text', statusText());
   setText('red-name', sideName('red'));
@@ -121,6 +124,7 @@ function draw() {
     // Not "disabled" here, so keyboard players keep their place on the board.
     column.setAttribute('aria-disabled', isComputerTurn());
     const nextRow = isOver() ? -1 : grid.findLastIndex(row => !row[c]);
+    const newestRow = c === newestCol ? view.grid.findIndex(row => row[c]) : -1;
     const discs = view.grid.map(row => row[c]).filter(Boolean).reverse();
     column.setAttribute('aria-label',
       `Column ${c + 1}, ${discs.length ? 'from bottom: ' + discs.map(discName).join(', ') : 'empty'}`);
@@ -128,7 +132,7 @@ function draw() {
       const isLast = view.lastMove && view.lastMove[0] === r && view.lastMove[1] === c;
       const isNew = isLast && (!replay || replay.forward);  // it drops in
       const isWin = view.winCells && view.winCells.some(([wr, wc]) => wr === r && wc === c);
-      cell.className = ['cell', view.grid[r][c], isNew && 'new', replay && isLast && 'shown', isWin && 'win', r === nextRow && 'next'].filter(Boolean).join(' ');
+      cell.className = ['cell', view.grid[r][c], isNew && 'new', r === newestRow && 'newest', isWin && 'win', r === nextRow && 'next'].filter(Boolean).join(' ');
       cell.style.setProperty('--fall', r + 1);
     });
   });

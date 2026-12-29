@@ -102,6 +102,7 @@ test('each level has its own score, and Reset asks first', async () => {
   await level('2');
   assert.equal((await page.state()).score, '0-4-0');
   await level('1');
+  page.questions.length = 0;
   page.answer = false;
   await page.click('#reset-score');
   assert.equal((await page.state()).score, '3-0-0');
@@ -217,9 +218,8 @@ test('giving up a computer game counts as a loss, but asks first', async () => {
   assert.deepEqual(await page.run('stats[2]'), lost);
   assert.deepEqual(await page.run('stats[3]'), level3);
 
-  // No question at the very start, after the game, or with two players.
-  for (const [settings, columns] of [[level2, [0, 1]], [level2, RED_WINS],
-    [{ ...level2, mode: 'friend' }, [0, 1, 2, 3]]]) {
+  // No question at the very start, or after the game.
+  for (const [settings, columns] of [[level2, [0, 1]], [level2, RED_WINS]]) {
     await setUp(settings, columns);
     await page.click('#restart');
     assert.equal((await page.state()).moves, 0);
@@ -227,6 +227,39 @@ test('giving up a computer game counts as a loss, but asks first', async () => {
     assert.equal(await page.run('stats[2].streak'), 3);
   }
   await page.run('for (const key in scores) scores[key] = { red: 0, yellow: 0, draw: 0 }; save()');
+});
+
+test('an unfinished two-player game is not replaced without asking', async () => {
+  const friend = { mode: 'friend', level: '2', first: 'red' };
+  const score = () => page.run('JSON.stringify([scores, stats])');
+  const before = await score();
+  await page.board(friend, 'red', [0, 1, 2, 3]);
+  page.questions.length = 0;
+  page.answer = false;
+  await page.click('#restart');
+  assert.match(page.questions[0], /two-player game will be lost/);
+  assert.equal((await page.state()).moves, 4, 'keep playing');
+  // "Play" on the home screen asks too.
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await page.click('#start');
+  assert.equal(page.questions.length, 2);
+  assert.equal((await page.state()).screen, 'home');
+  assert.equal((await page.state()).moves, 4);
+  page.answer = true;
+  await page.click('#start');
+  await page.until('!gameEl.hidden');
+  assert.equal((await page.state()).moves, 0);
+  assert.equal(await score(), before, 'nobody wins or loses');
+
+  // No question at the very start, or after the game.
+  page.questions.length = 0;
+  for (const columns of [[0, 1, 2], RED_WINS]) {
+    await page.board(friend, 'red', columns);
+    await page.click('#restart');
+    assert.equal((await page.state()).moves, 0);
+  }
+  assert.equal(page.questions.length, 0);
 });
 
 test('a save from the first version still loads', async () => {

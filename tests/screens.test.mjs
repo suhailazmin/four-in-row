@@ -312,6 +312,31 @@ test('discs have different symbols, and the landing space is previewed', async (
     document.querySelector('.column:nth-child(4) .cell:nth-child(4)'), '::before').opacity`), '0.4');
 });
 
+test('the newest disc is marked, also after a refresh and "Continue"', async () => {
+  const marked = () => page.run(`[...document.querySelectorAll('.cell.newest')].map(cell =>
+    [[...boardEl.children].indexOf(cell.parentNode), [...cell.parentNode.children].indexOf(cell)].join()).join(' ')`);
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', []);
+  assert.equal(await marked(), '');
+  await page.drop(3);
+  assert.equal(await marked(), '3,5');
+  await page.drop(3);
+  assert.equal(await marked(), '3,4');
+  assert.match(await page.run("getComputedStyle(document.querySelector('.cell.newest')).boxShadow"), /255, 255, 255/);
+  await page.reload();
+  assert.equal(await marked(), '3,4');
+  await page.click('#home-button');
+  await page.until('!homeEl.hidden');
+  await page.click('#continue');
+  assert.equal(await marked(), '3,4');
+  assert.equal(await page.run("document.querySelectorAll('.cell.new').length"), 0, 'it does not drop again');
+});
+
+test('the win message is not cut off at the bottom', async () => {
+  await page.board({ mode: 'friend', level: '1', first: 'red' }, 'red', [0, 1, 0, 1, 0, 1, 0]);
+  assert.equal((await page.state()).status, 'Orange wins!');
+  assert.equal(await page.run('getComputedStyle(statusEl).overflowY'), 'visible');
+});
+
 test('dark mode follows the device', async () => {
   const color = () => page.run('getComputedStyle(document.body).backgroundColor');
   await page.device({ 'prefers-color-scheme': 'light' });

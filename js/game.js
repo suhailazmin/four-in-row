@@ -85,9 +85,10 @@ function play(col) {
   try { playSound(); } catch { /* The game still works without sound. */ }
 }
 
-// Giving up a computer game that has really started is a loss, or quitting would save a streak.
+// Has the game really started? Then replacing it asks first. Against the computer it is also a
+// loss, or quitting would save a streak.
 const FREE_MOVES = 4;  // discs on the board before that, from both sides together
-const quitIsLoss = () => vsComputer() && !isOver() && moves.length >= FREE_MOVES;
+const isUnderWay = () => !isOver() && moves.length >= FREE_MOVES;
 
 // The result is the winner's color, or 'draw'.
 function countResult(result) {

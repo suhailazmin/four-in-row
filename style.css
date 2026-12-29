@@ -162,7 +162,8 @@ button:not(.column):active { transform: scale(.97); }
 #score { align-self: center; text-align: center; }
 #score div { font-size: 1.7rem; line-height: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 #score small { display: block; font-size: .8rem; white-space: nowrap; }
-#status { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 1.25rem; line-height: 1.8rem; font-weight: 700; text-align: center; }
+/* Long names are cut at the sides only, or the bottom of a "g" is lost too. */
+#status { max-width: 100%; overflow: hidden; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 1.25rem; line-height: 1.8rem; font-weight: 700; text-align: center; }
 #status.over { font-size: 1.7rem; font-weight: 800; }
 
 .player.red i, .cell.red::before { background: var(--red-disc); }
@@ -200,7 +201,7 @@ button:not(.column):active { transform: scale(.97); }
 }
 .cell.new::before { animation: drop .35s ease-in; }
 .cell.win { box-shadow: 0 0 0 4px #fff; animation: pulse .5s .35s 3 ease-in-out; }
-.cell.shown:not(.win) { box-shadow: 0 0 0 3px #fff; }  /* the newest disc in a replay */
+.cell.newest:not(.win) { box-shadow: 0 0 0 3px #fff; }
 .won .cell:not(.win)::before { opacity: .45; }
 @keyframes pulse { 50% { transform: scale(1.1); } }
 @keyframes drop { from { transform: translateY(calc(var(--fall) * -125%)); } }
