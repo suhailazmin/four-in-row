@@ -27,6 +27,7 @@ GitHub runs them on every push too, and updates the live site only if they pass.
 - Mistake: opening a replay calls `askMistake` -> `findMistake`, which goes back through the loser's
   moves with `think` and `skip`. `mistake` is not saved: it is worked out again when needed.
 - `draw` shows the game state, `drawChoices` the home screen. `LEVELS` sets computer strength.
+- Expert's `taste` is random in each game, so its games differ. More than 3 made it weaker.
 - Items: `DISCS` and `THEMES` hold all looks, `applyItems` uses them. Classic, the main look, has
   its colours in `style.css`, its drawings in `ROOMS`, and a cat in `index.html` (`drawCat`).
   `placeCat` puts it in the room or, in a game on a tall phone, on the board.

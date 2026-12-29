@@ -67,21 +67,22 @@ for (const [level, games] of [[2, 100], [3, 100], [4, 400]]) {
 
 test('level 5 beats level 4', async t => {
   // Expert is limited by time, so a busy computer makes it weaker. Here it gets a fixed
-  // depth and fixed first moves, so the result never varies.
+  // depth, fixed first moves and no taste, so the result never varies.
   const openings = Array.from({ length: 14 }, (_, i) => [i % 7, (i * 3 + (i > 6)) % 7]);
   const points = await page.run(
-    `match({ ...LEVELS[5], depth: 9, time: 1e9 }, { ...LEVELS[4], varied: false, time: 1e9 }, 28, ${JSON.stringify(openings)})`);
+    `match({ ...LEVELS[5], depth: 9, time: 1e9, taste: 0 }, { ...LEVELS[4], varied: false, time: 1e9 }, 28, ${JSON.stringify(openings)})`);
   t.diagnostic(`${Math.round(points * 100)}% of the points`);
   assert.ok(points > 0.6, `only ${points}`);
 });
 
-test('level 4 does not always repeat the same game', async () => {
+// Without the time limit, so a busy computer cannot be the reason that the games differ.
+for (const [level, depth] of [[4, 6], [5, 8]]) test(`level ${level} does not always repeat the same game`, async () => {
   const games = await page.run(`Array.from({ length: 12 }, () => {
     grid = emptyGrid();
     const replies = [];
     for (const col of [3, 2, 4, 0]) {  // always the same moves for red
       addDisc(grid, col, 'red');
-      const reply = chooseMove(grid, LEVELS[4]);
+      const reply = chooseMove(grid, { ...LEVELS[${level}], depth: ${depth}, time: 1e9 });
       if (findWin(addDisc(grid, reply, 'yellow'), reply)) break;
       replies.push(reply);
     }

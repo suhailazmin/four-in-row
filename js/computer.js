@@ -5,12 +5,14 @@
 // time: the most milliseconds it may think for.
 // varied: picks at random between equally good moves, so one win cannot be copied every time.
 // smart: remembers positions, and always sees a win or a needed block. Only for Expert.
+// taste: how much it likes or dislikes some cells, at random in each game, so its games differ.
+// More is more varied but weaker. Only with smart. A line of three is worth 25: see LINE_VALUE.
 const LEVELS = {
   1: { depth: 1, random: 0.6, time: 1000 },
   2: { depth: 2, random: 0.25, time: 1000 },
   3: { depth: 4, random: 0.1, time: 1000 },
   4: { depth: 6, random: 0, time: 1000, varied: true },
-  5: { depth: 42, random: 0, time: 1000, smart: true },
+  5: { depth: 42, random: 0, time: 1000, smart: true, taste: 3 },
 };
 
 // ----- Computer player -----
@@ -54,12 +56,13 @@ function createMemory() {
     keyA: new Int32Array(SLOTS), keyB: new Int32Array(SLOTS),
     value: new Int32Array(SLOTS), depth: new Int8Array(SLOTS),
     kind: new Uint8Array(SLOTS), move: new Int8Array(SLOTS),
+    taste: Array.from({ length: ROWS * COLS }, () => Math.random() * 2 - 1),
   };
 }
 
 // Pick a column for yellow. Works on its own copy of the board.
 // With "skip", that column is left out, and the answer is -1 if every other column surely loses.
-function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart = false }, skip = -1) {
+function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart = false, taste = 0 }, skip = -1) {
   const free = Array(COLS).fill(0);  // empty spaces left in each column
   const counts = [new Uint8Array(LINES.length), new Uint8Array(LINES.length)];  // yellow, red
   const deadline = performance.now() + time;
@@ -67,7 +70,11 @@ function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart
   let left = 0;   // empty spaces on the whole board
   let visited = 0;
   let keyA = 0, keyB = 0;  // the numbers of the current position
+  // A new game gets a new taste. The memory goes too, because its values include the old taste.
+  if (smart && grid.flat().filter(Boolean).length < 2) memory = null;
   if (smart) memory ??= createMemory();
+  // Whole numbers, because the memory only holds those.
+  const likes = smart ? memory.taste.map(like => Math.round(like * taste)) : null;
 
   const lineScore = i =>
     counts[1][i] === 0 ? LINE_VALUE[counts[0][i]] :
@@ -79,6 +86,7 @@ function chooseMove(grid, { depth: maxDepth, random, time, varied = false, smart
     if (smart) {
       keyA ^= memory.codeA[cell * 2 + side];
       keyB ^= memory.codeB[cell * 2 + side];
+      score += (side === 0 ? step : -step) * likes[cell];
     }
     for (const i of linesAt[cell]) {
       score -= lineScore(i);
